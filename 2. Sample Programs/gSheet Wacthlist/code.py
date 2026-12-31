@@ -38,6 +38,8 @@ DISPLAY_HEIGHT = 32
 COLOR_SYMBOL = 0xFFFFFF
 COLOR_UP = 0x00FF00
 COLOR_DOWN = 0xFF0000
+COLOR_SYNC = 0x0DDC56           # Emerald-mint (4-bit HUB75 renders ~#00DD55; swap to 0xFFAA00 for amber)
+COLOR_AMBER = 0xFFAA00
 COLOR_ERROR = 0xFF8800
 
 CURRENCY_SYMBOLS = {
@@ -76,11 +78,70 @@ for font_path, baseline_y in PRICE_FONT_CANDIDATES:
     except OSError:
         continue
 
+# --- 2A. STARTUP SPLASH SCREEN (1px bordered rectangle + centered status text) ---
+_border_bitmap = displayio.Bitmap(DISPLAY_WIDTH, DISPLAY_HEIGHT, 2)
+for _x in range(DISPLAY_WIDTH):
+    _border_bitmap[_x, 0] = 1
+    _border_bitmap[_x, DISPLAY_HEIGHT - 1] = 1
+for _y in range(DISPLAY_HEIGHT):
+    _border_bitmap[0, _y] = 1
+    _border_bitmap[DISPLAY_WIDTH - 1, _y] = 1
+
+_border_palette = displayio.Palette(2)
+_border_palette.make_transparent(0)
+_border_palette[1] = COLOR_DOWN
+
+_splash_line1 = Label(
+    terminalio.FONT,
+    text="",
+    color=COLOR_DOWN,
+    anchor_point=(0.0, 0.0),
+    anchored_position=(2, 4),
+)
+_splash_line2 = Label(
+    terminalio.FONT,
+    text="",
+    color=COLOR_DOWN,
+    anchor_point=(0.0, 0.0),
+    anchored_position=(2, 16),
+)
+
+splash_group = displayio.Group()
+splash_group.append(displayio.TileGrid(_border_bitmap, pixel_shader=_border_palette))
+splash_group.append(_splash_line1)
+splash_group.append(_splash_line2)
+
+
+def _splash_center_x(text: str) -> int:
+    # terminalio.FONT is 6px/char with 1px trailing blank col; '!' sits narrower on the right.
+    lit_w = max(0, len(text) * 6 - (3 if text.endswith("!") else 1))
+    return max(2, (DISPLAY_WIDTH - lit_w) // 2)
+
+
+def show_splash(line1: str, line2: str, color: int):
+    _border_palette[1] = color
+    _splash_line1.color = color
+    _splash_line2.color = color
+    if line2:
+        _splash_line1.text = line1
+        _splash_line1.anchored_position = (_splash_center_x(line1), 4)
+        _splash_line2.text = line2
+        _splash_line2.anchored_position = (_splash_center_x(line2), 16)
+    else:
+        _splash_line1.text = line1
+        _splash_line1.anchored_position = (_splash_center_x(line1), 10)
+        _splash_line2.text = ""
+    if display.root_group is not splash_group:
+        display.root_group = splash_group
+    time.sleep(0.05)
+
+
+# --- 2B. MAIN QUOTE DISPLAY GROUP ---
 # Top-Left: White ticker symbol (max 4 chars).
 # terminalio.FONT (6x12) has 2px built-in top padding -> y=0 lights rows 2..9.
 symbol_label = Label(
     terminalio.FONT,
-    text="SYNC",
+    text="",
     color=COLOR_SYMBOL,
     anchor_point=(0.0, 0.0),
     anchored_position=(1, 0),
@@ -89,7 +150,7 @@ symbol_label = Label(
 # Top-Right: Daily % delta, right-aligned (x=63 keeps a 1px right margin symmetric with x=1).
 pct_label = Label(
     terminalio.FONT,
-    text="...",
+    text="",
     color=COLOR_UP,
     anchor_point=(1.0, 0.0),
     anchored_position=(DISPLAY_WIDTH - 1, 0),
@@ -98,7 +159,7 @@ pct_label = Label(
 # Bottom Row: Centered full-width live price on a locked baseline.
 price_label = Label(
     price_font,
-    text="---.--",
+    text="",
     color=COLOR_UP,
     scale=1,
     base_alignment=True,
@@ -110,7 +171,6 @@ main_group = displayio.Group()
 main_group.append(symbol_label)
 main_group.append(pct_label)
 main_group.append(price_label)
-display.root_group = main_group
 
 
 def _center_price_label():
@@ -118,13 +178,15 @@ def _center_price_label():
     price_label.x = (DISPLAY_WIDTH - bw * price_label.scale) // 2 - bx * price_label.scale
 
 
-_center_price_label()
-
-# --- 3. WIFI & HTTP SESSION ---
+# --- 3. WIFI & HTTP SESSION (WITH STARTUP SEQUENCE) ---
+show_splash("CONNECTING", "TO WIFI", COLOR_DOWN)
 wifi.radio.connect(
     os.getenv("CIRCUITPY_WIFI_SSID"),
     os.getenv("CIRCUITPY_WIFI_PASSWORD"),
 )
+show_splash("CONNECTED!", "", COLOR_UP)
+time.sleep(1.2)
+
 pool = socketpool.SocketPool(wifi.radio)
 requests = adafruit_requests.Session(pool, ssl.create_default_context())
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -253,14 +315,14 @@ def parse_watchlist_payload(data):
     return new_items, new_cfg
 
 
-def sync_watchlist(force: bool = False):
+def sync_watchlist(force: bool = False) -> bool:
     global watchlist, last_watchlist_sync
     if not WATCHLIST_URL:
-        return
+        return False
 
     now = time.monotonic()
     if not force and (now - last_watchlist_sync) < config["refresh_seconds"]:
-        return
+        return True
 
     sep = "&" if "?" in WATCHLIST_URL else "?"
     url = f"{WATCHLIST_URL}{sep}token={WATCHLIST_TOKEN}" if WATCHLIST_TOKEN else WATCHLIST_URL
@@ -282,13 +344,17 @@ def sync_watchlist(force: bool = False):
                 if cached_ticker not in active:
                     del quote_cache[cached_ticker]
             print(f"Synced {len(watchlist)} tickers from sheet (cfg={config})")
+            last_watchlist_sync = now
+            return True
         else:
             print("Sheet returned 0 enabled tickers; keeping previous watchlist")
-        last_watchlist_sync = now
+            last_watchlist_sync = now
+            return False
     except Exception as e:
         print("Watchlist sync failed; keeping previous watchlist:", e)
         # Retry sooner (60s) on failure instead of waiting full refresh interval
         last_watchlist_sync = now - max(0, config["refresh_seconds"] - 60)
+        return False
     finally:
         gc.collect()
 
@@ -372,11 +438,16 @@ def render_error(item: dict):
     _center_price_label()
 
 
-# --- 8. MAIN LOOP ---
-sync_watchlist(force=True)
-idx = 0
+# --- 8. INITIAL WATCHLIST SYNC & MAIN LOOP ---
+if WATCHLIST_URL:
+    show_splash("SYNCING TO", "WATCHLIST", COLOR_SYNC)
+    if not sync_watchlist(force=True):
+        show_splash("SYNC FAIL", "FALLBACK", COLOR_AMBER)
+        time.sleep(1.5)
 
+idx = 0
 while True:
+    # Subsequent refreshes run silently in the background (no splash screen).
     sync_watchlist(force=False)
     if idx >= len(watchlist):
         idx = 0
@@ -388,6 +459,9 @@ while True:
     except Exception as e:
         print(f"Error fetching {current_item['ticker']}:", e)
         render_error(current_item)
+
+    if display.root_group is not main_group:
+        display.root_group = main_group
 
     idx = (idx + 1) % len(watchlist)
     time.sleep(config["display_seconds"])
