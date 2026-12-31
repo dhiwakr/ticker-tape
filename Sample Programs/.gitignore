@@ -1,0 +1,28 @@
+# --- Secrets & Device Credentials ---
+settings.toml
+secrets.py
+*.env
+
+# --- CircuitPython Compiled Bytecode & Bundled Libs ---
+# (Keep lib/ ignored if users install from the official Adafruit bundle; remove `lib/` below if you want to vendor libraries)
+lib/
+*.mpy
+__pycache__/
+*.py[cod]
+
+# --- CircuitPython System & Mount Metadata ---
+boot_out.txt
+.metadata_never_index
+.Trashes
+.fseventsd
+.Spotlight-V100
+
+# --- macOS & Editor Artifacts ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.vscode/
+.idea/
+*.swp
+*~
