@@ -1,0 +1,11 @@
+# Comments start with #
+*.log              # Ignore all .log files
+build/             # Ignore a folder and everything inside it
+/config.local.json # Only at the repo root (leading / anchors)
+**/temp/           # Ignore temp folders at any depth
+.env               # Secrets / environment files
+.DS_Store          # macOS metadata
+Thumbs.db          # Windows thumbnails
+!important.log     # Negate a rule (can't re-include files inside an ignored folder)
+.toml
+settings.toml

@@ -1,0 +1,5 @@
+Adafruit CircuitPython 11.0.1 on 2026-12-21; Adafruit MatrixPortal S3 with ESP32S3
+Board ID:adafruit_matrixportal_s3
+architecture:xtensawin
+UID:D40592592E60
+MAC:D4:05:92:59:2E:60
