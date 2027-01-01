@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<title>Ticker Tape</title>
+<style>
+:root{
+  --bg:#090b10;--card:#121620;--card2:#1a2030;--border:#242c3f;
+  --text:#eef2f7;--muted:#8b97b0;--up:#00e676;--down:#ff5252;
+  --accent:#3b82f6;--amber:#ff8c1a;--cyan:#00e5ff;--blue:#3b82f6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  line-height:1.4;
+  padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px}
+.brand h1{margin:0;font-size:1.05rem;letter-spacing:.08em;font-weight:700}
+.sub{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--muted);margin-top:1px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--up);display:inline-block}
+.dot.off{background:var(--muted)}
+.dot.err{background:var(--down)}
+
+.pwr{
+  min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--border);
+  font-weight:600;font-size:.84rem;cursor:pointer;color:var(--text);background:var(--card2);
+  display:flex;align-items:center;gap:6px;transition:all .15s;
+}
+.pwr.on{background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.5);color:var(--up)}
+.pwr.off{background:rgba(255,82,82,.12);border-color:rgba(255,82,82,.45);color:var(--down)}
+
+/* Compact Global Brightness Bar above tabs */
+.bright-bar{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:10px 13px;display:flex;flex-direction:column;gap:8px;
+}
+.bright-top{display:flex;align-items:center;gap:10px}
+.sun-ico{font-size:1rem;opacity:.85;user-select:none}
+.bright-top input[type=range]{flex:1;accent-color:var(--accent);height:6px;cursor:pointer}
+.val-pill{
+  min-width:42px;text-align:right;font-weight:700;font-size:.88rem;
+  font-variant-numeric:tabular-nums;
+}
+.mini-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mini-presets button{
+  min-height:30px;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg);color:var(--muted);font-size:.76rem;font-weight:600;cursor:pointer;
+}
+.mini-presets button.active{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.2)}
+
+/* Top Navigation: Direct Screen Tabs + Settings */
+.nav-bar{
+  display:flex;gap:5px;background:var(--card);border:1px solid var(--border);
+  border-radius:13px;padding:4px;
+}
+.nav-tab{
+  flex:1;min-height:38px;border:none;border-radius:10px;background:transparent;
+  color:var(--muted);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .15s;
+  white-space:nowrap;padding:0 10px;
+}
+.nav-tab.gear{flex:0 0 44px;font-size:1.05rem;padding:0}
+.nav-tab.active{background:var(--card2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+.view{display:flex;flex-direction:column;gap:12px}
+.hidden{display:none!important}
+
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:14px 15px;display:flex;flex-direction:column;gap:12px;
+}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title{font-size:.73rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+.badge{font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.badge.pin{background:rgba(255,140,26,.16);color:var(--amber)}
+.hint{font-size:.77rem;color:var(--muted);margin:0}
+.field-lbl{font-size:.76rem;color:var(--muted);font-weight:600;margin-bottom:-4px}
+
+.matrix-box{
+  background:#040608;border:1px solid #1e2636;border-radius:12px;padding:14px 16px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  transition:opacity .2s;
+}
+.matrix-box.dimmed{opacity:.35}
+.m-top{display:flex;justify-content:space-between;align-items:baseline;font-size:1.15rem;font-weight:700}
+.m-sym{color:#fff;letter-spacing:.06em}
+.m-pct.up{color:var(--up)}
+.m-pct.down{color:var(--down)}
+.m-pct.err{color:var(--amber)}
+.m-price{text-align:center;font-size:2rem;font-weight:800;letter-spacing:.03em;margin-top:6px}
+.m-price.up{color:var(--up)}
+.m-price.down{color:var(--down)}
+.m-price.err{color:var(--amber)}
+.m-meta{text-align:center;font-size:.72rem;color:var(--muted);margin-top:4px}
+
+.wx-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wx-ico{font-size:2.1rem;line-height:1}
+.wx-time{font-size:2.2rem;font-weight:800;color:#fff;letter-spacing:.04em}
+.wx-bot{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;font-size:1.25rem;font-weight:700}
+.wx-temp{color:var(--amber)}
+
+.wx-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button.wx-pill{
+  background:var(--bg);border:1px solid var(--border);border-radius:11px;
+  padding:9px 6px;text-align:center;cursor:pointer;color:var(--text);
+  transition:border-color .12s,background .12s,transform .1s;
+}
+button.wx-pill:active{transform:scale(.97)}
+button.wx-pill.cur{border-color:var(--accent);background:rgba(59,130,246,.15)}
+button.wx-pill .pl{color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+button.wx-pill .pv{font-weight:700;font-size:.92rem;margin-top:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.btn{
+  flex:1;min-height:42px;border-radius:11px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-size:.86rem;font-weight:600;
+  cursor:pointer;padding:8px 10px;transition:background .12s,border-color .12s;
+}
+button.btn:active{transform:scale(.98)}
+button.btn.active{background:rgba(59,130,246,.2);border-color:var(--accent);color:#93c5fd}
+button.btn.pin-on{background:rgba(255,140,26,.16);border-color:rgba(255,140,26,.55);color:var(--amber)}
+button.btn.danger{color:var(--down);border-color:rgba(255,82,82,.4);background:rgba(255,82,82,.08)}
+button.btn:disabled{opacity:.55;cursor:default}
+
+input.txt{
+  width:100%;min-height:42px;border-radius:11px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);font-size:.92rem;padding:8px 12px;outline:none;
+}
+input.txt:focus{border-color:var(--accent)}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  padding:7px 11px;border-radius:9px;border:1px solid var(--border);
+  background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600;
+  cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  transition:all .12s;
+}
+.chip:active{transform:scale(.96)}
+.chip.cur{background:rgba(59,130,246,.22);border-color:var(--accent);color:#fff}
+
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row input[type=range]{flex:1;accent-color:var(--accent);height:6px;cursor:pointer}
+.presets{display:flex;gap:6px}
+.presets button{
+  flex:1;min-height:36px;border-radius:9px;border:1px solid var(--border);
+  background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;
+}
+.presets button.active{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.18)}
+
+.foot-meta{font-size:.75rem;color:var(--muted);text-align:center}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:.82rem}
+.kv .k{color:var(--muted)}
+.kv .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-align:right}
+.divider{height:1px;background:var(--border);margin:2px 0}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#1f2937;color:#fff;padding:8px 14px;border-radius:999px;
+  font-size:.8rem;border:1px solid #374151;opacity:0;pointer-events:none;
+  transition:opacity .2s;z-index:20;white-space:nowrap;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>TICKER TAPE</h1>
+      <div class="sub"><span id="connDot" class="dot"></span><span id="hostTxt">Connecting…</span></div>
+    </div>
+    <button id="pwrBtn" class="pwr on" onclick="togglePower()">● ON</button>
+  </header>
+
+  <!-- Common Global Brightness Control -->
+  <div class="bright-bar">
+    <div class="bright-top">
+      <span class="sun-ico" title="Brightness">☀️</span>
+      <input id="brightSlider" type="range" min="10" max="100" step="5" value="75">
+      <span id="brightVal" class="val-pill">75%</span>
+    </div>
+    <div class="mini-presets" id="livePresets">
+      <button onclick="setBrightness(25)">25%</button>
+      <button onclick="setBrightness(50)">50%</button>
+      <button onclick="setBrightness(75)">75%</button>
+      <button onclick="setBrightness(100)">100%</button>
+    </div>
+  </div>
+
+  <!-- Direct Screen Tabs + Settings -->
+  <nav id="navBar" class="nav-bar"></nav>
+
+  <!-- MARKET QUOTE VIEW -->
+  <div id="viewMarket" class="view">
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Live Matrix</span>
+        <span id="posBadge" class="badge">--</span>
+      </div>
+      <div id="matrixBox" class="matrix-box">
+        <div class="m-top">
+          <span id="mSym" class="m-sym">----</span>
+          <span id="mPct" class="m-pct up">+0.00%</span>
+        </div>
+        <div id="mPrice" class="m-price up">---.--</div>
+        <div id="mMeta" class="m-meta">Loading live quote…</div>
+      </div>
+      <div id="wlChips" class="chips"></div>
+      <div class="row">
+        <button id="pinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
+        <button id="syncBtn" class="btn" onclick="syncNow()">↻ Refresh</button>
+      </div>
+      <div id="syncMeta" class="foot-meta">Syncing watchlist…</div>
+    </section>
+  </div>
+
+  <!-- WEATHER CLOCK VIEW -->
+  <div id="viewWeather" class="view hidden">
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Live Matrix</span>
+        <span id="wxBadge" class="badge">Bengaluru</span>
+      </div>
+      <div id="wxMatrixBox" class="matrix-box">
+        <div class="wx-top">
+          <span id="wxIco" class="wx-ico">☁️</span>
+          <span id="wxTime" class="wx-time">--:--</span>
+        </div>
+        <div class="wx-bot">
+          <span id="wxTemp" class="wx-temp">--°C</span>
+          <span id="wxStat" style="color:var(--cyan)">H:--%</span>
+        </div>
+        <div id="wxMeta" class="m-meta">Bengaluru • IST 24h</div>
+      </div>
+      <div class="wx-pills">
+        <button id="wp0" class="wx-pill" onclick="selectWeatherStat(0)">
+          <div class="pl">Humidity</div>
+          <div id="wpHum" class="pv" style="color:var(--cyan)">--%</div>
+        </button>
+        <button id="wp1" class="wx-pill" onclick="selectWeatherStat(1)">
+          <div class="pl">Precip</div>
+          <div id="wpRain" class="pv" style="color:var(--blue)">--%</div>
+        </button>
+        <button id="wp2" class="wx-pill" onclick="selectWeatherStat(2)">
+          <div class="pl">AQI</div>
+          <div id="wpAqi" class="pv">--</div>
+        </button>
+      </div>
+      <div class="row">
+        <button id="wxPinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
+        <button id="wxRefBtn" class="btn" onclick="refreshWeather()">↻ Refresh</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- SETTINGS VIEW (Properly Segmented) -->
+  <div id="viewSettings" class="view hidden">
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Display Defaults</span>
+        <span id="startupBadge" class="badge">Default 75%</span>
+      </div>
+      <p class="hint">Applied automatically on startup and after power cuts.</p>
+
+      <div class="field-lbl">Startup Brightness</div>
+      <div class="slider-row">
+        <input id="startupSlider" type="range" min="10" max="100" step="5" value="75">
+        <span id="startupVal" class="val-pill">75%</span>
+      </div>
+      <div class="presets" id="startupPresets">
+        <button onclick="pickStartupBright(25)">25%</button>
+        <button onclick="pickStartupBright(50)">50%</button>
+        <button onclick="pickStartupBright(75)">75%</button>
+        <button onclick="pickStartupBright(100)">100%</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="field-lbl">Startup Screen</div>
+      <div id="startupScreenBtns" class="row"></div>
+
+      <div class="row">
+        <button id="saveDisplayBtn" class="btn active" onclick="saveDisplaySettings()">Save Display Defaults</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Weather &amp; Location</span>
+        <span class="badge">IST • 24h</span>
+      </div>
+      <p class="hint">Powered by Open-Meteo (Weather, Rain % &amp; AQI). City resolves automatically on save.</p>
+      <div class="field-lbl">City</div>
+      <input id="cityInput" class="txt" type="text" placeholder="e.g. Bengaluru" autocomplete="off">
+      <div id="coordMeta" class="hint" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">--</div>
+      <div class="row">
+        <button id="saveCityBtn" class="btn active" onclick="saveCitySettings()">Save City &amp; Update Weather</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">System &amp; Health</span>
+      </div>
+      <div class="kv" id="sysKv"></div>
+      <div class="row">
+        <button class="btn danger" onclick="rebootDevice()">Reboot MatrixPortal S3</button>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const WX_EMOJI = {
+  sunny:'☀️', partly:'⛅', cloudy:'☁️', fog:'🌫️', rainy:'🌧️', storm:'⛈️', night:'🌙'
+};
+
+let state = null;
+let viewingSettings = false;
+let dragging = false;
+let displayDirty = false;
+let cityDirty = false;
+let selectedStartupScreen = 'market';
+let sliderTimer = null;
+let toastTimer = null;
+let brightInFlight = false;
+let brightQueued = null;
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function fmtDur(sec){
+  if(sec == null) return 'never';
+  if(sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if(m < 60) return m + 'm ' + s + 's';
+  const h = Math.floor(m / 60);
+  return h + 'h ' + (m % 60) + 'm';
+}
+
+function aqiCssColor(aqi){
+  if(aqi == null) return 'var(--muted)';
+  if(aqi <= 50) return 'var(--up)';
+  if(aqi <= 100) return '#ffcc00';
+  if(aqi <= 150) return '#ff6600';
+  return 'var(--down)';
+}
+
+async function api(path, body){
+  const opts = body ? {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  } : {};
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+function updateViews(){
+  const active = state ? state.active_screen : 'market';
+  document.getElementById('viewSettings').classList.toggle('hidden', !viewingSettings);
+  document.getElementById('viewMarket').classList.toggle('hidden', viewingSettings || active !== 'market');
+  document.getElementById('viewWeather').classList.toggle('hidden', viewingSettings || active !== 'weather');
+}
+
+function openSettings(){
+  viewingSettings = true;
+  if(state) renderNav(state);
+  updateViews();
+}
+
+async function selectScreenTab(id){
+  viewingSettings = false;
+  if(state && state.active_screen === id){
+    renderNav(state);
+    updateViews();
+    return;
+  }
+  try{
+    render(await api('/api/screen', {screen: id}));
+  }catch(e){
+    showToast('Screen switch failed');
+  }
+}
+
+function renderNav(s){
+  const nav = document.getElementById('navBar');
+  let html = (s.screens || []).map(sc => {
+    const isAct = !viewingSettings && s.active_screen === sc.id;
+    return `<button class="nav-tab${isAct ? ' active' : ''}" onclick="selectScreenTab('${sc.id}')">${sc.label}</button>`;
+  }).join('');
+  html += `<button class="nav-tab gear${viewingSettings ? ' active' : ''}" title="Settings" onclick="openSettings()">⚙</button>`;
+  nav.innerHTML = html;
+}
+
+function render(s){
+  state = s;
+  const dot = document.getElementById('connDot');
+  dot.className = 'dot' + (s.power ? '' : ' off');
+  document.getElementById('hostTxt').textContent = s.hostname + ' • ' + (s.system.ip || '');
+
+  const pwr = document.getElementById('pwrBtn');
+  pwr.className = 'pwr ' + (s.power ? 'on' : 'off');
+  pwr.textContent = s.power ? '● ON' : '○ OFF';
+
+  // Global Brightness Bar (RAM-only)
+  if(!dragging){
+    document.getElementById('brightSlider').value = s.brightness;
+    document.getElementById('brightVal').textContent = s.brightness + '%';
+  }
+  document.querySelectorAll('#livePresets button').forEach(b => {
+    b.className = (parseInt(b.textContent, 10) === s.brightness) ? 'active' : '';
+  });
+
+  renderNav(s);
+  updateViews();
+
+  const ns = s.now_showing || {};
+  if(s.active_screen === 'market'){
+    document.getElementById('matrixBox').className = 'matrix-box' + (s.power ? '' : ' dimmed');
+    const cls = ns.is_error ? 'err' : (ns.is_up ? 'up' : 'down');
+    document.getElementById('mSym').textContent = ns.symbol || '----';
+    const mPct = document.getElementById('mPct');
+    mPct.textContent = ns.pct_text || '--';
+    mPct.className = 'm-pct ' + cls;
+    const mPrice = document.getElementById('mPrice');
+    mPrice.textContent = ns.price_text || '---.--';
+    mPrice.className = 'm-price ' + cls;
+    document.getElementById('mMeta').textContent =
+      (ns.ticker ? ns.ticker : 'Standby') + (ns.pinned ? ' • PINNED' : '');
+
+    const pos = document.getElementById('posBadge');
+    if(ns.pinned){
+      pos.className = 'badge pin';
+      pos.textContent = 'PINNED ' + ((ns.index||0)+1) + '/' + (ns.total||0);
+    } else {
+      pos.className = 'badge';
+      pos.textContent = ((ns.index||0)+1) + ' / ' + (ns.total||0);
+    }
+
+    const pinBtn = document.getElementById('pinBtn');
+    pinBtn.className = 'btn' + (ns.pinned ? ' pin-on' : '');
+    pinBtn.textContent = ns.pinned ? 'Unpin' : 'Pin';
+
+    const chips = document.getElementById('wlChips');
+    if(Array.isArray(ns.watchlist)){
+      chips.innerHTML = ns.watchlist.map((w, i) =>
+        `<button class="chip${i === ns.index ? ' cur' : ''}" onclick="selectTicker(${i})">${w.symbol}</button>`
+      ).join('');
+    }
+
+    const sy = s.sync || {};
+    document.getElementById('syncMeta').textContent = sy.configured
+      ? `${sy.ticker_count} tickers • Sheet synced ${fmtDur(sy.ago_seconds)} ago • Dwell ${sy.display_seconds}s`
+      : `${sy.ticker_count} built-in tickers`;
+  } else if(s.active_screen === 'weather'){
+    document.getElementById('wxMatrixBox').className = 'matrix-box' + (s.power ? '' : ' dimmed');
+    const wxBadge = document.getElementById('wxBadge');
+    wxBadge.className = 'badge' + (ns.pinned ? ' pin' : '');
+    wxBadge.textContent = ns.pinned ? ('PINNED • ' + (ns.stat_name || '')) : (ns.city || 'Bengaluru');
+
+    document.getElementById('wxIco').textContent = WX_EMOJI[ns.icon] || '☁️';
+    document.getElementById('wxTime').textContent = ns.time_hm || '--:--';
+    document.getElementById('wxTemp').textContent =
+      ns.temp != null ? (Math.round(ns.temp) + '°C') : '--°C';
+
+    const wxStat = document.getElementById('wxStat');
+    if(ns.stat_idx === 0){
+      wxStat.textContent = 'H:' + (ns.humidity != null ? ns.humidity + '%' : '--%');
+      wxStat.style.color = 'var(--cyan)';
+    } else if(ns.stat_idx === 1){
+      wxStat.textContent = 'R:' + (ns.precip_prob != null ? ns.precip_prob + '%' : '--%');
+      wxStat.style.color = 'var(--blue)';
+    } else {
+      wxStat.textContent = 'AQ:' + (ns.aqi != null ? ns.aqi : '--');
+      wxStat.style.color = aqiCssColor(ns.aqi);
+    }
+    document.getElementById('wxMeta').textContent =
+      (ns.city || 'Bengaluru') + ' • ' + (ns.condition || 'Loading…');
+
+    document.getElementById('wpHum').textContent = ns.humidity != null ? ns.humidity + '%' : '--%';
+    document.getElementById('wpRain').textContent = ns.precip_prob != null ? ns.precip_prob + '%' : '--%';
+    const aqiEl = document.getElementById('wpAqi');
+    aqiEl.textContent = ns.aqi != null ? (ns.aqi + ' ' + (ns.aqi_label || '')) : '--';
+    aqiEl.style.color = aqiCssColor(ns.aqi);
+    for(let i = 0; i < 3; i++){
+      document.getElementById('wp' + i).className = 'wx-pill' + (ns.stat_idx === i ? ' cur' : '');
+    }
+
+    const wxPin = document.getElementById('wxPinBtn');
+    wxPin.className = 'btn' + (ns.pinned ? ' pin-on' : '');
+    wxPin.textContent = ns.pinned ? 'Unpin' : 'Pin';
+  }
+
+  // Settings: Display Defaults
+  const sb = s.startup_brightness ?? 75;
+  const ss = s.startup_screen || 'market';
+  document.getElementById('startupBadge').textContent = 'Default ' + sb + '%';
+  if(!displayDirty){
+    selectedStartupScreen = ss;
+    document.getElementById('startupSlider').value = sb;
+    document.getElementById('startupVal').textContent = sb + '%';
+    updateStartupPresetUI(sb);
+  }
+  renderStartupScreenButtons(s.screens || []);
+
+  // Settings: Weather & Location
+  const wc = s.weather_config || {};
+  if(!cityDirty){
+    document.getElementById('cityInput').value = wc.city || 'Bengaluru';
+  }
+  document.getElementById('coordMeta').textContent =
+    wc.lat != null && wc.lon != null
+      ? `Resolved: ${wc.city} (${Number(wc.lat).toFixed(2)}, ${Number(wc.lon).toFixed(2)})`
+      : 'Default: Bengaluru';
+
+  // Settings: System & Health
+  const sys = s.system || {};
+  const rows = [
+    ['Hostname', s.hostname],
+    ['IP Address', sys.ip || '--'],
+    ['Wi-Fi Signal', sys.rssi != null ? sys.rssi + ' dBm' : '--'],
+    ['Free RAM', Math.round((sys.free_ram || 0) / 1024) + ' KB'],
+    ['Uptime', fmtDur(sys.uptime_seconds)],
+    ['Color Depth', (sys.bit_depth || 4) + '-bit HUB75'],
+    ['NVM Writes (boot)', String(sys.nvm_writes ?? 0)],
+    ['Last Reset', sys.reset_reason || '--'],
+  ];
+  document.getElementById('sysKv').innerHTML = rows.map(([k,v]) =>
+    `<div class="k">${k}</div><div class="v">${v}</div>`
+  ).join('');
+}
+
+function renderStartupScreenButtons(screens){
+  document.getElementById('startupScreenBtns').innerHTML = screens.map(sc =>
+    `<button class="btn${selectedStartupScreen===sc.id ? ' active' : ''}" onclick="pickStartupScreen('${sc.id}')">${sc.label}</button>`
+  ).join('');
+}
+
+async function refreshState(){
+  try{ render(await api('/api/state')); }
+  catch(e){
+    document.getElementById('connDot').className = 'dot err';
+    document.getElementById('hostTxt').textContent = 'Reconnecting…';
+  }
+}
+
+async function togglePower(){
+  if(!state) return;
+  try{ render(await api('/api/power', {on: !state.power})); }
+  catch(e){ showToast('Failed to toggle power'); }
+}
+
+async function flushBrightness(){
+  if(brightInFlight || brightQueued == null) return;
+  const v = brightQueued;
+  brightQueued = null;
+  brightInFlight = true;
+  try{ render(await api('/api/brightness', {value: v})); }
+  catch(e){ showToast('Brightness update failed'); }
+  finally{
+    brightInFlight = false;
+    if(brightQueued != null) flushBrightness();
+  }
+}
+
+function setBrightness(val){
+  const v = Math.max(10, Math.min(100, parseInt(val, 10)));
+  document.getElementById('brightSlider').value = v;
+  document.getElementById('brightVal').textContent = v + '%';
+  brightQueued = v;
+  clearTimeout(sliderTimer);
+  sliderTimer = setTimeout(flushBrightness, 120);
+}
+
+const slider = document.getElementById('brightSlider');
+slider.addEventListener('pointerdown', () => dragging = true);
+slider.addEventListener('pointerup', () => dragging = false);
+slider.addEventListener('pointercancel', () => dragging = false);
+slider.addEventListener('input', e => setBrightness(e.target.value));
+
+async function sendAction(action){
+  try{ render(await api('/api/action', {action})); }
+  catch(e){ showToast('Action failed'); }
+}
+
+async function selectTicker(index){
+  try{ render(await api('/api/action', {action: 'select', index})); }
+  catch(e){ showToast('Failed to select ticker'); }
+}
+
+async function selectWeatherStat(index){
+  try{ render(await api('/api/action', {action: 'select', index})); }
+  catch(e){ showToast('Failed to select stat'); }
+}
+
+async function refreshWeather(){
+  const btn = document.getElementById('wxRefBtn');
+  btn.disabled = true;
+  btn.textContent = 'Updating…';
+  try{
+    render(await api('/api/action', {action: 'refresh'}));
+    showToast('Weather & clock refreshed!');
+  }catch(e){ showToast('Weather refresh failed'); }
+  finally{
+    btn.disabled = false;
+    btn.textContent = '↻ Refresh';
+  }
+}
+
+async function syncNow(){
+  const btn = document.getElementById('syncBtn');
+  btn.disabled = true;
+  btn.textContent = 'Refreshing…';
+  try{
+    const s = await api('/api/sync', {});
+    render(s);
+    showToast(s.sync_triggered_ok ? 'Sheet synced & quote updated!' : 'Sync failed — kept previous');
+  }catch(e){ showToast('Sync request failed'); }
+  finally{
+    btn.disabled = false;
+    btn.textContent = '↻ Refresh';
+  }
+}
+
+function updateStartupPresetUI(v){
+  document.querySelectorAll('#startupPresets button').forEach(b => {
+    b.className = (parseInt(b.textContent, 10) === v) ? 'active' : '';
+  });
+}
+
+function pickStartupBright(val){
+  const v = Math.max(10, Math.min(100, parseInt(val, 10)));
+  displayDirty = true;
+  document.getElementById('startupSlider').value = v;
+  document.getElementById('startupVal').textContent = v + '%';
+  updateStartupPresetUI(v);
+}
+
+function pickStartupScreen(id){
+  displayDirty = true;
+  selectedStartupScreen = id;
+  if(state) renderStartupScreenButtons(state.screens || []);
+}
+
+document.getElementById('startupSlider').addEventListener('input', e => pickStartupBright(e.target.value));
+document.getElementById('cityInput').addEventListener('input', () => cityDirty = true);
+
+async function saveDisplaySettings(){
+  const btn = document.getElementById('saveDisplayBtn');
+  const v = parseInt(document.getElementById('startupSlider').value, 10);
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  try{
+    const s = await api('/api/settings', {
+      startup_brightness: v,
+      startup_screen: selectedStartupScreen,
+    });
+    displayDirty = false;
+    render(s);
+    showToast('Display defaults saved!');
+  }catch(e){ showToast(e.message || 'Failed to save'); }
+  finally{
+    btn.disabled = false;
+    btn.textContent = 'Save Display Defaults';
+  }
+}
+
+async function saveCitySettings(){
+  const btn = document.getElementById('saveCityBtn');
+  const city = document.getElementById('cityInput').value.trim();
+  if(!city){ showToast('Enter a city name'); return; }
+  btn.disabled = true;
+  btn.textContent = 'Looking up city…';
+  try{
+    const s = await api('/api/settings', {city});
+    cityDirty = false;
+    render(s);
+    showToast('Saved: ' + (s.weather_config?.city || city));
+  }catch(e){ showToast(e.message || 'City lookup failed'); }
+  finally{
+    btn.disabled = false;
+    btn.textContent = 'Save City & Update Weather';
+  }
+}
+
+async function rebootDevice(){
+  if(!confirm('Reboot MatrixPortal S3 now?')) return;
+  try{
+    await api('/api/reboot', {});
+    showToast('Rebooting… reconnecting in 10s');
+  }catch(e){ showToast('Reboot request failed'); }
+}
+
+refreshState();
+setInterval(() => { if(!dragging && !document.hidden) refreshState(); }, 4000);
+</script>
+</body>
+</html>
