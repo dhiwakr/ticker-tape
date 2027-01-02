@@ -1,4 +1,4 @@
-"""Modular screen framework & registry for Ticker Tape.
+"""Modular screen framework, registry & per-app Auto Rotate playlist manager.
 
 To add a new screen in the future:
   1. Create a file in screens/<name>.py subclassing BaseScreen.
@@ -46,13 +46,41 @@ class ScreenManager:
         self._order = []
         self.active = None
         self.mode = "manual"  # "manual" or "auto"
-        self.auto_dwell_seconds = 20
+        self.playlist = {}    # screen_id -> {"on": bool, "dwell": int}
         self._last_auto_switch = 0.0
 
-    def register(self, screen: BaseScreen):
+    def register(self, screen: BaseScreen, default_dwell: int = 30):
         self._screens[screen.screen_id] = screen
         if screen.screen_id not in self._order:
             self._order.append(screen.screen_id)
+        if screen.screen_id not in self.playlist:
+            self.playlist[screen.screen_id] = {"on": True, "dwell": default_dwell}
+
+    def set_playlist(self, playlist_cfg: dict):
+        if not isinstance(playlist_cfg, dict):
+            return
+        for sid in self._order:
+            if sid in playlist_cfg and isinstance(playlist_cfg[sid], dict):
+                entry = playlist_cfg[sid]
+                self.playlist[sid] = {
+                    "on": bool(entry.get("on", True)),
+                    "dwell": max(10, min(600, int(entry.get("dwell", 30)))),
+                }
+
+    def get_playlist(self) -> dict:
+        return {
+            sid: dict(self.playlist.get(sid, {"on": True, "dwell": 30}))
+            for sid in self._order
+        }
+
+    def _enabled_order(self) -> list:
+        enabled = [
+            sid for sid in self._order if self.playlist.get(sid, {}).get("on", True)
+        ]
+        return enabled if enabled else list(self._order)
+
+    def _dwell_for(self, screen_id: str) -> int:
+        return max(10, int(self.playlist.get(screen_id, {}).get("dwell", 30)))
 
     def list_screens(self) -> list:
         return [
@@ -87,26 +115,67 @@ class ScreenManager:
         self._last_auto_switch = now
         return True
 
-    def set_mode(self, mode: str, dwell_seconds: int = None):
-        if mode in ("manual", "auto"):
-            self.mode = mode
-        if dwell_seconds is not None:
-            self.auto_dwell_seconds = max(5, int(dwell_seconds))
+    def set_mode(self, mode: str, ctx=None, now: float = None):
+        if mode not in ("manual", "auto"):
+            return
+        prev = self.mode
+        self.mode = mode
+        if mode == "auto" and now is not None:
+            enabled = self._enabled_order()
+            if enabled and (self.active is None or self.active.screen_id not in enabled):
+                if ctx is not None:
+                    self.switch_to(enabled[0], ctx, now)
+            elif prev != "auto":
+                self._last_auto_switch = now
 
     def apply_brightness(self):
         if self.active is not None:
             self.active.apply_brightness(self.display_mgr)
 
+    def _next_enabled_screen_id(self):
+        enabled = self._enabled_order()
+        if len(enabled) <= 1 or self.active is None:
+            return None
+        if self.active.screen_id in enabled:
+            idx = enabled.index(self.active.screen_id)
+            return enabled[(idx + 1) % len(enabled)]
+        return enabled[0]
+
+    def get_auto_info(self, now: float) -> dict:
+        if self.mode != "auto" or self.active is None:
+            return {"active": False}
+        dwell = self._dwell_for(self.active.screen_id)
+        nxt_id = self._next_enabled_screen_id()
+        elapsed = max(0.0, now - self._last_auto_switch)
+        left = max(0, int(dwell - elapsed))
+        pinned = bool(getattr(self.active, "pinned", False))
+        return {
+            "active": True,
+            "pinned": pinned,
+            "dwell": dwell,
+            "seconds_left": left,
+            "next_screen": nxt_id or "",
+            "next_label": self._screens[nxt_id].label if nxt_id else "",
+        }
+
     def tick(self, now: float, ctx):
         if not self.display_mgr.power_on or self.active is None:
             return
 
-        if self.mode == "auto" and len(self._order) > 1:
-            if (now - self._last_auto_switch) >= self.auto_dwell_seconds:
-                cur_idx = self._order.index(self.active.screen_id)
-                nxt_id = self._order[(cur_idx + 1) % len(self._order)]
-                self.switch_to(nxt_id, ctx, now)
-                return
+        if self.mode == "auto":
+            pinned = bool(getattr(self.active, "pinned", False))
+            if pinned:
+                # Hold current screen cleanly while pinned; resume countdown when unpinned
+                self._last_auto_switch = now
+            else:
+                enabled = self._enabled_order()
+                if len(enabled) > 1:
+                    dwell = self._dwell_for(self.active.screen_id)
+                    if (now - self._last_auto_switch) >= dwell:
+                        nxt_id = self._next_enabled_screen_id()
+                        if nxt_id:
+                            self.switch_to(nxt_id, ctx, now)
+                            return
 
         self.active.tick(now, ctx)
 

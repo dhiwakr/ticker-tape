@@ -1,7 +1,8 @@
 """Lightweight local Web Portal (mDNS + adafruit_httpserver JSON API).
 
-Serves http://tickertape.local (and fallback IP) directly from MatrixPortal S3.
-Uses FileResponse to stream web_ui.html from flash with minimal RAM usage.
+Serves the Ticker Tape mobile/desktop UI directly from MatrixPortal S3 while
+coexisting cleanly with CircuitPython Web Workflow (auto-selects port 8080
+when Web Workflow uses port 80).
 """
 
 import gc
@@ -20,6 +21,8 @@ from adafruit_httpserver import (
     Server,
 )
 
+from config_store import sanitize_rule
+
 try:
     import mdns
 except ImportError:
@@ -27,6 +30,13 @@ except ImportError:
 
 
 DEFAULT_HOSTNAME = "tickertape"
+
+STARTER_ROUTINES = [
+    {"id": 1, "t": "07:30", "d": "daily",    "p": "on",  "s": "weather", "b": 60,   "en": True},
+    {"id": 2, "t": "09:15", "d": "weekdays", "p": "on",  "s": "market",  "b": 80,   "en": True},
+    {"id": 3, "t": "16:00", "d": "weekdays", "p": "on",  "s": "auto",    "b": 55,   "en": True},
+    {"id": 4, "t": "23:00", "d": "daily",    "p": "off", "s": "",        "b": None, "en": True},
+]
 
 
 def _detect_web_workflow():
@@ -79,11 +89,9 @@ class WebPortal:
             except ValueError:
                 desired_port = 8080 if wf_port == 80 else 80
         else:
-            # Avoid colliding with CircuitPython Web Workflow (port 80 by default)
             desired_port = 8080 if wf_port == 80 else 80
 
-        # 1. Start HTTP server (root_path=None disables wildcard file serving so
-        # settings.toml and source files are never exposed over HTTP)
+        # root_path=None disables wildcard file serving so settings.toml is never exposed
         pool = self.ctx["net"].pool
         self.server = Server(pool, root_path=None, debug=False)
         self._register_routes()
@@ -100,8 +108,6 @@ class WebPortal:
             else:
                 raise
 
-        # 2. Configure mDNS carefully: preserve circuitpython.local when Web Workflow
-        # is active unless the user explicitly sets TICKERTAPE_HOSTNAME.
         if has_wf and not custom_host:
             self.hostname = "circuitpython"
             if mdns is not None:
@@ -140,8 +146,9 @@ class WebPortal:
         display_mgr = self.ctx["display"]
         net = self.ctx["net"]
         screen_mgr = self.ctx["screens"]
-
         wx = self.ctx.get("weather")
+        sched = self.ctx.get("scheduler")
+
         return {
             "ok": True,
             "hostname": self._display_host(),
@@ -150,10 +157,20 @@ class WebPortal:
             "brightness": display_mgr.brightness,
             "startup_brightness": store.get("startup_brightness", 75),
             "startup_screen": store.get("startup_screen", "market"),
+            "startup_mode": store.get("startup_mode", "manual"),
             "mode": screen_mgr.mode,
             "active_screen": screen_mgr.active.screen_id if screen_mgr.active else "",
             "screens": screen_mgr.list_screens(),
+            "playlist": screen_mgr.get_playlist(),
+            "auto_info": screen_mgr.get_auto_info(now),
             "now_showing": screen_mgr.get_status(self.ctx),
+            "schedules": {
+                "enabled": store.get("schedules_enabled", True),
+                "rules": store.get("rules", []),
+                "next": sched.get_next_summary(self.ctx) if sched else {"paused": False, "rule": None},
+                "time_synced": wx.time_synced if wx else False,
+                "time_hm": wx.get_time_hm() if wx else "--:--",
+            },
             "weather_config": {
                 "city": wx.city if wx else store.get("city", "Bengaluru"),
                 "lat": wx.lat if wx else store.get("lat", 12.9716),
@@ -185,6 +202,7 @@ class WebPortal:
                 "web_ui.html",
                 root_path="/",
                 content_type="text/html; charset=utf-8",
+                headers={"Cache-Control": "no-store"},
             )
 
         @server.route("/manifest.json", GET)
@@ -238,17 +256,30 @@ class WebPortal:
         def api_screen(request: Request):
             body = _parse_json_body(request)
             now = time.monotonic()
+            screen_mgr = self.ctx["screens"]
+            store = self.ctx["store"]
+
+            mode = body.get("mode")
             screen_id = body.get("screen")
-            if not (isinstance(screen_id, str) and self.ctx["screens"].has_screen(screen_id)):
-                return JSONResponse(
-                    request,
-                    {"ok": False, "error": "Invalid screen id"},
-                    status=BAD_REQUEST_400,
-                )
-            # Switching screens from Dashboard is RAM-only (zero flash writes)
-            self.ctx["screens"].switch_to(screen_id, self.ctx, now)
-            self.ctx["store"].set_runtime("active_screen", screen_id)
-            return JSONResponse(request, self._build_state_payload())
+
+            # RAM-only live mode/screen switches (zero flash writes)
+            if mode == "auto":
+                screen_mgr.set_mode("auto", self.ctx, now)
+                store.set_runtime("mode", "auto")
+                return JSONResponse(request, self._build_state_payload())
+
+            if isinstance(screen_id, str) and screen_mgr.has_screen(screen_id):
+                screen_mgr.set_mode("manual")
+                screen_mgr.switch_to(screen_id, self.ctx, now)
+                store.set_runtime("mode", "manual")
+                store.set_runtime("active_screen", screen_id)
+                return JSONResponse(request, self._build_state_payload())
+
+            return JSONResponse(
+                request,
+                {"ok": False, "error": "Invalid screen or mode"},
+                status=BAD_REQUEST_400,
+            )
 
         @server.route("/api/action", POST)
         def api_action(request: Request):
@@ -267,7 +298,6 @@ class WebPortal:
         def api_sync(request: Request):
             ok = self.ctx["net"].sync_watchlist(force=True)
             now = time.monotonic()
-            # Refresh displayed quote immediately if on market screen
             if self.ctx["screens"].active and self.ctx["screens"].active.screen_id == "market":
                 self.ctx["screens"].handle_action("refresh", {}, self.ctx, now)
             payload = self._build_state_payload()
@@ -279,14 +309,19 @@ class WebPortal:
             body = _parse_json_body(request)
             store = self.ctx["store"]
             wx = self.ctx.get("weather")
+            screen_mgr = self.ctx["screens"]
             changes = {}
 
             if "startup_brightness" in body:
                 changes["startup_brightness"] = body["startup_brightness"]
+            if "startup_mode" in body and body["startup_mode"] in ("manual", "auto"):
+                changes["startup_mode"] = body["startup_mode"]
             if "startup_screen" in body:
                 sid = str(body["startup_screen"] or "")
-                if self.ctx["screens"].has_screen(sid):
+                if screen_mgr.has_screen(sid):
                     changes["startup_screen"] = sid
+            if "playlist" in body and isinstance(body["playlist"], dict):
+                changes["playlist"] = body["playlist"]
             if "tz_offset_minutes" in body:
                 changes["tz_offset_minutes"] = body["tz_offset_minutes"]
 
@@ -321,22 +356,106 @@ class WebPortal:
             changed = store.update(changes, persist=True)
             saved = store.flush() if changed else False
 
+            if "playlist" in changes:
+                screen_mgr.set_playlist(store.get("playlist"))
+                if screen_mgr.mode == "auto":
+                    screen_mgr.set_mode("auto", self.ctx, time.monotonic())
+
             if city_changed and wx is not None:
                 wx.set_location(changes["city"], changes["lat"], changes["lon"])
                 wx.fetch_weather(force=True)
-                if (
-                    self.ctx["screens"].active
-                    and self.ctx["screens"].active.screen_id == "weather"
-                ):
-                    self.ctx["screens"].active.enter(self.ctx, time.monotonic())
+                if screen_mgr.active and screen_mgr.active.screen_id == "weather":
+                    screen_mgr.active.enter(self.ctx, time.monotonic())
 
             payload = self._build_state_payload()
             payload["settings_saved"] = saved
             return JSONResponse(request, payload)
 
+        @server.route("/api/schedules", POST)
+        def api_schedules(request: Request):
+            body = _parse_json_body(request)
+            store = self.ctx["store"]
+            action = str(body.get("action") or "")
+            rules = [dict(r) for r in store.get("rules", [])]
+
+            if action == "master":
+                enabled = bool(body.get("enabled", True))
+                changed = store.update({"schedules_enabled": enabled}, persist=True)
+                if changed:
+                    store.flush()
+                return JSONResponse(request, self._build_state_payload())
+
+            if action == "add":
+                if len(rules) >= 10:
+                    return JSONResponse(
+                        request,
+                        {"ok": False, "error": "Maximum 10 routines supported"},
+                        status=BAD_REQUEST_400,
+                    )
+                next_id = max([r.get("id", 0) for r in rules] + [0]) + 1
+                new_rule = sanitize_rule(body.get("rule"), fallback_id=next_id)
+                if new_rule is None:
+                    return JSONResponse(
+                        request,
+                        {"ok": False, "error": "Invalid routine format"},
+                        status=BAD_REQUEST_400,
+                    )
+                new_rule["id"] = next_id
+                rules.append(new_rule)
+                if store.update({"rules": rules}, persist=True):
+                    store.flush()
+                return JSONResponse(request, self._build_state_payload())
+
+            if action == "toggle":
+                try:
+                    tid = int(body.get("id"))
+                except (TypeError, ValueError):
+                    return JSONResponse(
+                        request, {"ok": False, "error": "Invalid id"}, status=BAD_REQUEST_400
+                    )
+                found = False
+                for r in rules:
+                    if r.get("id") == tid:
+                        r["en"] = not bool(r.get("en", True))
+                        found = True
+                        break
+                if not found:
+                    return JSONResponse(
+                        request, {"ok": False, "error": "Routine not found"}, status=BAD_REQUEST_400
+                    )
+                if store.update({"rules": rules}, persist=True):
+                    store.flush()
+                return JSONResponse(request, self._build_state_payload())
+
+            if action == "delete":
+                try:
+                    tid = int(body.get("id"))
+                except (TypeError, ValueError):
+                    return JSONResponse(
+                        request, {"ok": False, "error": "Invalid id"}, status=BAD_REQUEST_400
+                    )
+                new_rules = [r for r in rules if r.get("id") != tid]
+                if len(new_rules) == len(rules):
+                    return JSONResponse(
+                        request, {"ok": False, "error": "Routine not found"}, status=BAD_REQUEST_400
+                    )
+                if store.update({"rules": new_rules}, persist=True):
+                    store.flush()
+                return JSONResponse(request, self._build_state_payload())
+
+            if action == "presets":
+                if store.update({"rules": STARTER_ROUTINES, "schedules_enabled": True}, persist=True):
+                    store.flush()
+                return JSONResponse(request, self._build_state_payload())
+
+            return JSONResponse(
+                request,
+                {"ok": False, "error": f"Unknown schedule action: {action}"},
+                status=BAD_REQUEST_400,
+            )
+
         @server.route("/api/reboot", POST)
         def api_reboot(request: Request):
-            # Flush any pending debounced NVM save cleanly before reset
             self.ctx["store"].flush()
             self.reboot_at = time.monotonic() + 0.4
             return JSONResponse(request, {"ok": True, "rebooting": True})
@@ -347,7 +466,6 @@ class WebPortal:
         try:
             self.server.poll()
         except OSError as e:
-            # Clients frequently close sockets abruptly on mobile; ignore safely.
             print("HTTP poll socket error:", e)
         except Exception as e:
             print("HTTP poll error:", e)

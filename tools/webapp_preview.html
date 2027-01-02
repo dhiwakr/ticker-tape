@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ticker Tape Web App — Interactive UX Clone (Display | Schedule | Settings)</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  .phone-shell {
+    width: 390px;
+    max-width: 100%;
+    background: #090b10;
+    color: #eef2f7;
+    border: 2px solid #263044;
+    border-radius: 34px;
+    padding: 16px 14px 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card-dark {
+    background: #121620;
+    border: 1px solid #242c3f;
+    border-radius: 16px;
+    padding: 13px 14px;
+  }
+  .btn-dark {
+    background: #1a2030;
+    border: 1px solid #242c3f;
+    color: #eef2f7;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .btn-dark.active {
+    background: rgba(59, 130, 246, .22);
+    border-color: #3b82f6;
+    color: #93c5fd;
+  }
+  .btn-dark.pin-on {
+    background: rgba(255, 140, 26, .16);
+    border-color: rgba(255, 140, 26, .55);
+    color: #ff8c1a;
+  }
+  .btn-dark.danger {
+    color: #ff5252;
+    border-color: rgba(255, 82, 82, .4);
+    background: rgba(255, 82, 82, .08);
+  }
+  .pill-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .pill-strip::-webkit-scrollbar { display: none; }
+  .app-pill {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #242c3f;
+    background: #121620;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .app-pill.active {
+    background: rgba(59, 130, 246, .22);
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .app-pill.auto-on {
+    background: rgba(0, 230, 118, .15);
+    border-color: rgba(0, 230, 118, .55);
+    color: #00e676;
+  }
+  .toggle-track {
+    width: 40px; height: 22px; border-radius: 999px;
+    background: #242c3f; position: relative; transition: background .15s; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle-track.on { background: #00c853; }
+  .toggle-knob {
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    position: absolute; top: 3px; left: 3px; transition: transform .15s;
+  }
+  .toggle-track.on .toggle-knob { transform: translateX(18px); }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left: Interactive iPhone Clone -->
+    <div class="lg:col-span-5 flex flex-col items-center">
+      <div class="flex flex-wrap items-center justify-center gap-2.5 mb-2.5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Interactive App Clone</span>
+        <label class="text-xs flex items-center gap-1.5 cursor-pointer bg-[var(--card)] border border-[var(--border)] px-2.5 py-1 rounded-full">
+          <input id="simFuture" type="checkbox" class="accent-[var(--primary)]" onchange="toggleFutureApps(this.checked)" />
+          <span>Simulate 5 apps</span>
+        </label>
+      </div>
+
+      <div class="phone-shell space-y-2.5 relative">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-0.5">
+          <div>
+            <div class="font-bold tracking-widest text-sm">TICKER TAPE</div>
+            <div class="text-[11px] text-[#8b97b0] flex items-center gap-1.5">
+              <span id="connDot" class="w-2 h-2 rounded-full bg-[#00e676] inline-block"></span>
+              <span>circuitpython.local:8080</span>
+            </div>
+          </div>
+          <button id="pwrPill" onclick="togglePwr()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#00e676]/50 bg-[#00e676]/15 text-[#00e676]">● ON</button>
+        </div>
+
+        <!-- Global Brightness Bar -->
+        <div class="card-dark !py-2.5 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-sm">☀️</span>
+            <input id="bRange" type="range" min="10" max="100" step="5" value="75" class="flex-1 accent-[#3b82f6]" oninput="setB(this.value)" />
+            <span id="bVal" class="text-xs font-bold tabular-nums w-9 text-right">75%</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+            <button onclick="setB(25)" class="bp btn-dark !py-1 !rounded-lg">25%</button>
+            <button onclick="setB(50)" class="bp btn-dark !py-1 !rounded-lg">50%</button>
+            <button onclick="setB(75)" class="bp btn-dark active !py-1 !rounded-lg">75%</button>
+            <button onclick="setB(100)" class="bp btn-dark !py-1 !rounded-lg">100%</button>
+          </div>
+        </div>
+
+        <!-- Permanent 3-Tab Top Nav -->
+        <div class="grid grid-cols-3 gap-1 bg-[#121620] border border-[#242c3f] rounded-xl p-1 text-xs">
+          <button id="tabDisplay" onclick="setNav('display')" class="py-2 rounded-lg font-semibold bg-[#1a2030] text-white">Display</button>
+          <button id="tabSchedule" onclick="setNav('schedule')" class="py-2 rounded-lg font-semibold text-[#8b97b0]">Schedule</button>
+          <button id="tabSettings" onclick="setNav('settings')" class="py-2 rounded-lg font-semibold text-[#8b97b0]">Settings</button>
+        </div>
+
+        <!-- TAB 1: DISPLAY -->
+        <div id="viewDisplay" class="space-y-2.5">
+          <div id="appStrip" class="pill-strip"></div>
+
+          <div class="card-dark space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="liveHdr" class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">Live Matrix</span>
+              <span id="liveBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#1a2030] text-[#93c5fd] font-medium">1 / 5</span>
+            </div>
+
+            <!-- Market Preview -->
+            <div id="liveMarket">
+              <div id="mBox" class="bg-[#040608] border border-[#1e2636] rounded-xl px-4 py-3 font-mono transition-opacity">
+                <div class="flex justify-between items-baseline text-base font-bold">
+                  <span id="mSym" class="text-white">GOOG</span>
+                  <span id="mPct" class="text-[#ff5252]">-0.26%</span>
+                </div>
+                <div id="mPrice" class="text-center text-2xl font-extrabold text-[#ff5252] my-1">$277.68</div>
+                <div id="mMeta" class="text-center text-[11px] text-[#8b97b0]">GOOG • cycling every 8s</div>
+                <div id="autoBarWrap" class="hidden h-1 bg-[#1a2030] rounded-full overflow-hidden mt-2.5">
+                  <div id="autoBarM" class="h-full bg-[#00e676] rounded-full transition-all duration-500" style="width:20%"></div>
+                </div>
+              </div>
+              <div id="mChips" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+              <div class="grid grid-cols-2 gap-2 mt-2.5">
+                <button id="mPinBtn" onclick="togglePin()" class="btn-dark py-2 text-xs">Pin</button>
+                <button onclick="toast('Watchlist synced & quote updated!')" class="btn-dark py-2 text-xs">↻ Refresh</button>
+              </div>
+              <div class="text-[11px] text-[#64748b] text-center mt-2">15 tickers • Sheet synced 2m ago • Dwell 8s</div>
+            </div>
+
+            <!-- Weather Preview -->
+            <div id="liveWeather" class="hidden">
+              <div id="wBox" class="bg-[#040608] border border-[#1e2636] rounded-xl px-4 py-3 font-mono transition-opacity">
+                <div class="flex justify-between items-center">
+                  <span class="text-3xl">☀️</span>
+                  <div class="text-right">
+                    <div class="text-[11px] font-bold tracking-wider"><span class="text-[#ffd000] mr-1.5">SAT</span><span class="text-[#00ffaa]">02 JAN</span></div>
+                    <div class="text-2xl font-extrabold text-white leading-tight">15:04</div>
+                  </div>
+                </div>
+                <div class="flex justify-between items-baseline mt-2 text-base font-bold">
+                  <span class="text-[#ff6600]">28°C</span>
+                  <span id="wStat" class="text-[#00e5ff]">H:35%</span>
+                </div>
+                <div id="autoBarWrapW" class="hidden h-1 bg-[#1a2030] rounded-full overflow-hidden mt-2.5">
+                  <div id="autoBarW" class="h-full bg-[#00e676] rounded-full transition-all duration-500" style="width:40%"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 mt-2.5 text-center">
+                <button onclick="setWStat(0)" class="wp btn-dark active py-1.5"><div class="text-[10px] text-[#8b97b0]">HUMIDITY</div><div class="text-xs font-mono text-[#00e5ff]">35%</div></button>
+                <button onclick="setWStat(1)" class="wp btn-dark py-1.5"><div class="text-[10px] text-[#8b97b0]">PRECIP</div><div class="text-xs font-mono text-[#3b82f6]">0%</div></button>
+                <button onclick="setWStat(2)" class="wp btn-dark py-1.5"><div class="text-[10px] text-[#8b97b0]">AQI</div><div class="text-xs font-mono text-[#ffcc00]">84 Mod</div></button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-2.5">
+                <button id="wPinBtn" onclick="togglePin()" class="btn-dark py-2 text-xs">Pin</button>
+                <button onclick="toast('Weather & clock refreshed!')" class="btn-dark py-2 text-xs">↻ Refresh</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SCHEDULE -->
+        <div id="viewSchedule" class="hidden space-y-2.5">
+          <div class="card-dark space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">Daily Routines</div>
+                <div id="schedStatus" class="text-[11px] text-[#64748b]">Next: 16:00 Auto Rotate • 55%</div>
+              </div>
+              <div id="masterToggle" onclick="toggleMaster()" class="toggle-track on">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div id="routineList" class="space-y-2"></div>
+
+            <!-- Progressive Add Routine Drawer -->
+            <div id="addForm" class="hidden bg-[#090b10] border border-[#2b3750] rounded-xl p-3 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#93c5fd]">New Routine</span>
+                <button onclick="toggleForm(false)" class="text-[#8b97b0]">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="text-[10px] text-[#8b97b0] mb-1">TIME (24H)</div>
+                  <input id="fTime" type="time" value="20:00" class="w-full bg-[#121620] border border-[#242c3f] rounded-lg px-2 py-1.5 text-white font-mono" />
+                </div>
+                <div>
+                  <div class="text-[10px] text-[#8b97b0] mb-1">DAYS</div>
+                  <select id="fDays" class="w-full bg-[#121620] border border-[#242c3f] rounded-lg px-2 py-1.5 text-white">
+                    <option value="daily">Every day</option>
+                    <option value="weekdays">Mon–Fri</option>
+                    <option value="weekends">Sat–Sun</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div class="text-[10px] text-[#8b97b0] mb-1">ACTION</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="actOn" onclick="setAct('on')" class="btn-dark active py-1.5 text-xs">Turn ON / Set</button>
+                  <button id="actOff" onclick="setAct('off')" class="btn-dark py-1.5 text-xs">Turn OFF (Sleep)</button>
+                </div>
+              </div>
+              <div id="onFields" class="space-y-2">
+                <div>
+                  <div class="text-[10px] text-[#8b97b0] mb-1">SCREEN</div>
+                  <select id="fScreen" class="w-full bg-[#121620] border border-[#242c3f] rounded-lg px-2 py-1.5 text-white">
+                    <option value="">Keep current</option>
+                    <option value="auto">Auto Rotate</option>
+                    <option value="market">Market Quote</option>
+                    <option value="weather">Weather Clock</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-[#8b97b0] mb-1">
+                    <span>BRIGHTNESS</span><span id="fBrightLbl" class="font-mono text-white">30%</span>
+                  </div>
+                  <input id="fBright" type="range" min="10" max="100" step="5" value="30" class="w-full accent-[#3b82f6]" oninput="document.getElementById('fBrightLbl').textContent=this.value+'%'" />
+                </div>
+              </div>
+              <button onclick="addRoutine()" class="w-full btn-dark active py-2 text-xs">Save Routine</button>
+            </div>
+
+            <button id="addBtn" onclick="toggleForm(true)" class="w-full btn-dark py-2 text-xs">+ Add Routine</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: SETTINGS (Full Segmented Clone!) -->
+        <div id="viewSettings" class="hidden space-y-2.5">
+          <!-- Settings Card 1: Auto Rotate Playlist -->
+          <div class="card-dark space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">Auto Rotate Playlist</span>
+              <span id="plCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#1a2030] text-[#8b97b0]">2 active</span>
+            </div>
+            <p class="text-[11px] text-[#8b97b0] m-0">Select which screens rotate in <strong class="text-white">🔁 Auto</strong> mode and how long each stays on screen.</p>
+            <div id="playlistRows" class="space-y-2"></div>
+            <button onclick="savePlaylist()" class="w-full btn-dark active py-2 text-xs">Save Playlist</button>
+          </div>
+
+          <!-- Settings Card 2: Display Defaults -->
+          <div class="card-dark space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">Display Defaults</span>
+              <span id="defBrightBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#1a2030] text-[#8b97b0]">Default 75%</span>
+            </div>
+            <p class="text-[11px] text-[#8b97b0] m-0">Applied automatically on startup and after power cuts.</p>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] text-[#8b97b0] font-semibold">Startup Brightness</div>
+              <div class="flex items-center gap-2.5">
+                <input id="defSlider" type="range" min="10" max="100" step="5" value="75" class="flex-1 accent-[#3b82f6]" oninput="pickDefBright(this.value)" />
+                <span id="defVal" class="text-xs font-bold tabular-nums w-9 text-right">75%</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+                <button onclick="pickDefBright(25)" class="dbp btn-dark !py-1 !rounded-lg">25%</button>
+                <button onclick="pickDefBright(50)" class="dbp btn-dark !py-1 !rounded-lg">50%</button>
+                <button onclick="pickDefBright(75)" class="dbp btn-dark active !py-1 !rounded-lg">75%</button>
+                <button onclick="pickDefBright(100)" class="dbp btn-dark !py-1 !rounded-lg">100%</button>
+              </div>
+            </div>
+
+            <div class="h-px bg-[#242c3f]"></div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] text-[#8b97b0] font-semibold">Startup Mode</div>
+              <div id="startupModeBtns" class="grid grid-cols-3 gap-1.5 text-xs"></div>
+            </div>
+
+            <button onclick="saveDisplayDefaults()" class="w-full btn-dark active py-2 text-xs">Save Display Defaults</button>
+          </div>
+
+          <!-- Settings Card 3: Weather & Location -->
+          <div class="card-dark space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">Weather &amp; Location</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#1a2030] text-[#8b97b0]">24h NTP</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] text-[#8b97b0] font-semibold">City</div>
+              <input id="cityIn" type="text" value="Bengaluru" class="w-full bg-[#090b10] border border-[#242c3f] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#3b82f6]" />
+              <div id="cityCoord" class="text-[11px] font-mono text-[#64748b]">Resolved: Bengaluru (12.97, 77.59)</div>
+            </div>
+            <button onclick="saveCity()" class="w-full btn-dark active py-2 text-xs">Save City &amp; Update Weather</button>
+          </div>
+
+          <!-- Settings Card 4: System & Health -->
+          <div class="card-dark space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#8b97b0]">System &amp; Health</div>
+            <div class="grid grid-cols-2 gap-y-1.5 text-xs">
+              <span class="text-[#8b97b0]">Hostname</span><span class="text-right font-mono">circuitpython.local:8080</span>
+              <span class="text-[#8b97b0]">Wi-Fi Signal</span><span class="text-right font-mono">-46 dBm</span>
+              <span class="text-[#8b97b0]">Free RAM</span><span class="text-right font-mono">1,760 KB</span>
+              <span class="text-[#8b97b0]">Uptime</span><span class="text-right font-mono">3h 42m</span>
+              <span class="text-[#8b97b0]">NVM Writes (boot)</span><span id="nvmCnt" class="text-right font-mono">0</span>
+              <span class="text-[#8b97b0]">Last Reset</span><span class="text-right font-mono">SOFTWARE</span>
+            </div>
+            <button onclick="toast('Reboot requested (demo)')" class="w-full btn-dark danger py-2 text-xs">Reboot MatrixPortal S3</button>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toastEl" class="pointer-events-none opacity-0 transition-opacity absolute left-1/2 -translate-x-1/2 bottom-4 bg-[#1f2937] border border-[#374151] text-white text-xs px-3.5 py-1.5 rounded-full whitespace-nowrap shadow-lg"></div>
+      </div>
+    </div>
+
+    <!-- Right: Architecture Summary -->
+    <div class="lg:col-span-7 space-y-4">
+      <div class="border-b border-[var(--border)] pb-3">
+        <h1 class="text-xl font-bold tracking-tight">Final 3-Tab UX: <code class="font-mono text-base">Display | Schedule | Settings</code></h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Every tab has one crystal-clear job. Click all 3 tabs inside the phone clone — including every card in <strong>Settings</strong> — to verify the full flow before we implement!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 text-xs text-[var(--muted-foreground)]">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1.5">
+          <div class="font-bold text-sm text-[var(--foreground)]">1. Display <span class="text-xs font-normal text-[var(--muted-foreground)]">— Live Control (Zero Flash Writes)</span></div>
+          <p>Horizontally scrollable App Strip (<code class="font-mono">🔁 Auto</code>, <code class="font-mono">📈 Market</code>, <code class="font-mono">🌤 Weather</code>, + future apps) above the live Matrix readout. When <code class="font-mono">🔁 Auto</code> is active, you see a live countdown + progress bar while Market Quote still cycles through your watchlist normally.</p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1.5">
+          <div class="font-bold text-sm text-[var(--foreground)]">2. Schedule <span class="text-xs font-normal text-[var(--muted-foreground)]">— Daily Routines (iOS-Alarm Style)</span></div>
+          <p>Focused purely on time-of-day automations: master ON/OFF switch, readable routine cards (<code class="font-mono">07:30 Every day → Weather • 60%</code>, <code class="font-mono">23:00 Every day → Display OFF</code>), and progressive <code class="font-mono">+ Add Routine</code> (choosing Sleep hides Screen &amp; Brightness). Zero runtime NVM writes; power-cut catch-up on boot.</p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1.5">
+          <div class="font-bold text-sm text-[var(--foreground)]">3. Settings <span class="text-xs font-normal text-[var(--muted-foreground)]">— 4 Cleanly Segmented Cards (Explicit NVM Save)</span></div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong class="text-[var(--foreground)]">Auto Rotate Playlist:</strong> Toggle which apps participate in <code class="font-mono">🔁 Auto</code> + per-app dwell presets.</li>
+            <li><strong class="text-[var(--foreground)]">Display Defaults:</strong> Startup Brightness + Startup Mode (<code class="font-mono">Auto</code> / <code class="font-mono">Market</code> / <code class="font-mono">Weather</code>).</li>
+            <li><strong class="text-[var(--foreground)]">Weather &amp; Location:</strong> City lookup &amp; coordinates.</li>
+            <li><strong class="text-[var(--foreground)]">System &amp; Health:</strong> Live diagnostics, NVM write counter &amp; Reboot.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 text-xs text-[var(--muted-foreground)]">
+        <strong class="text-[var(--foreground)]">Living Design Clone:</strong> Saved at <code class="font-mono">tools/webapp_preview.html</code> in your repo (excluded from <code class="font-mono">CIRCUITPY/</code> so it uses 0 bytes on the ESP32-S3) so we can iterate on UI mockups before ever flashing!
+      </div>
+    </div>
+  </div>
+
+<script>
+const TICKERS = [
+  { sym:'GOOG', price:'$277.68', pct:'-0.26%', up:false },
+  { sym:'AAPL', price:'$337.33', pct:'-0.78%', up:false },
+  { sym:'QQQ',  price:'$662.52', pct:'-1.06%', up:false },
+  { sym:'SUNT', price:'₹560.65', pct:'+0.87%', up:true  },
+  { sym:'RIL',  price:'₹1,312.40', pct:'+1.14%', up:true },
+];
+
+const DWELL_STOPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600];
+
+let baseApps = [
+  { id:'market',  label:'Market',  icon:'📈', enabled:true, dwell:60 },
+  { id:'weather', label:'Weather', icon:'🌤', enabled:true, dwell:20 },
+];
+const extraApps = [
+  { id:'cricket', label:'Cricket', icon:'🏏', enabled:true,  dwell:30 },
+  { id:'timer',   label:'Timer',   icon:'⏱', enabled:false, dwell:30 },
+  { id:'sign',    label:'Message', icon:'💬', enabled:false, dwell:20 },
+];
+
+let showFuture = false;
+let mode = 'auto';
+let activeScreen = 'market';
+let tickerIdx = 0;
+let wStatIdx = 0;
+let pinned = false;
+let pwrOn = true;
+let masterOn = true;
+let formAct = 'on';
+let autoCountdown = 12;
+let defBright = 75;
+let startupMode = 'auto';
+let nvmWrites = 0;
+let toastT = null;
+
+let routines = [
+  { id:1, time:'07:30', days:'daily',    power:'on',  screen:'weather', brightness:60, enabled:true },
+  { id:2, time:'09:15', days:'weekdays', power:'on',  screen:'market',  brightness:80, enabled:true },
+  { id:3, time:'16:00', days:'weekdays', power:'on',  screen:'auto',    brightness:55, enabled:true },
+  { id:4, time:'23:00', days:'daily',    power:'off', screen:'',        brightness:null, enabled:true },
+];
+
+const DAY_LBL = { daily:'Every day', weekdays:'Mon–Fri', weekends:'Sat–Sun' };
+const SCR_LBL = { market:'Market Quote', weather:'Weather Clock', auto:'Auto Rotate', '':'' };
+
+function getApps() { return showFuture ? baseApps.concat(extraApps) : baseApps; }
+
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.style.opacity = '0', 2000);
+}
+
+function toggleFutureApps(on) {
+  showFuture = on;
+  renderStrip();
+  renderPlaylist();
+  renderStartupModes();
+}
+
+function togglePwr() {
+  pwrOn = !pwrOn;
+  const b = document.getElementById('pwrPill');
+  b.textContent = pwrOn ? '● ON' : '○ OFF';
+  b.className = pwrOn
+    ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#00e676]/50 bg-[#00e676]/15 text-[#00e676]'
+    : 'px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#ff5252]/50 bg-[#ff5252]/15 text-[#ff5252]';
+  document.getElementById('connDot').className = pwrOn ? 'w-2 h-2 rounded-full bg-[#00e676] inline-block' : 'w-2 h-2 rounded-full bg-[#64748b] inline-block';
+  document.getElementById('mBox').style.opacity = pwrOn ? '1' : '.35';
+  document.getElementById('wBox').style.opacity = pwrOn ? '1' : '.35';
+}
+
+function setB(v) {
+  document.getElementById('bRange').value = v;
+  document.getElementById('bVal').textContent = v + '%';
+  document.querySelectorAll('.bp').forEach(b => b.classList.toggle('active', parseInt(b.textContent) == v));
+}
+
+function setNav(n) {
+  ['display','schedule','settings'].forEach(k => {
+    const cap = k[0].toUpperCase() + k.slice(1);
+    document.getElementById('tab' + cap).className = (k === n)
+      ? 'py-2 rounded-lg font-semibold bg-[#1a2030] text-white'
+      : 'py-2 rounded-lg font-semibold text-[#8b97b0]';
+    document.getElementById('view' + cap).classList.toggle('hidden', k !== n);
+  });
+}
+
+function pickMode(target) {
+  if (target === 'auto') {
+    mode = 'auto';
+    autoCountdown = 12;
+  } else {
+    mode = 'manual';
+    activeScreen = (target === 'market' || target === 'weather') ? target : 'market';
+  }
+  renderStrip();
+  renderLive();
+}
+
+function renderStrip() {
+  const strip = document.getElementById('appStrip');
+  let html = `<button class="app-pill ${mode==='auto' ? 'auto-on' : ''}" onclick="pickMode('auto')">🔁 Auto</button>`;
+  html += getApps().map(a => {
+    const isSel = mode === 'manual' && activeScreen === a.id;
+    return `<button class="app-pill ${isSel ? 'active' : ''}" onclick="pickMode('${a.id}')">${a.icon} ${a.label}</button>`;
+  }).join('');
+  strip.innerHTML = html;
+}
+
+function renderLive() {
+  const isM = activeScreen === 'market';
+  document.getElementById('liveMarket').classList.toggle('hidden', !isM);
+  document.getElementById('liveWeather').classList.toggle('hidden', isM);
+  document.getElementById('autoBarWrap').classList.toggle('hidden', mode !== 'auto');
+  document.getElementById('autoBarWrapW').classList.toggle('hidden', mode !== 'auto');
+
+  const nextLbl = isM ? 'Weather' : 'Market';
+  document.getElementById('liveHdr').textContent = mode === 'auto' ? `Auto • ${isM ? 'Market Quote' : 'Weather Clock'}` : 'Live Matrix';
+
+  if (isM) {
+    const t = TICKERS[tickerIdx];
+    const col = t.up ? 'text-[#00e676]' : 'text-[#ff5252]';
+    document.getElementById('mSym').textContent = t.sym;
+    document.getElementById('mPct').textContent = t.pct;
+    document.getElementById('mPct').className = col;
+    document.getElementById('mPrice').textContent = t.price;
+    document.getElementById('mPrice').className = `text-center text-2xl font-extrabold my-1 ${col}`;
+    document.getElementById('mMeta').textContent = `${t.sym} • ${pinned ? 'PINNED' : 'cycling every 8s'}`;
+    document.getElementById('liveBadge').textContent = mode === 'auto' ? `Next: ${nextLbl} in ${autoCountdown}s` : `${tickerIdx+1} / ${TICKERS.length}`;
+    document.getElementById('mChips').innerHTML = TICKERS.map((x, i) =>
+      `<button onclick="selTicker(${i})" class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold ${i===tickerIdx ? 'border-[#3b82f6] bg-[#3b82f6]/20 text-white' : 'border-[#242c3f] bg-[#090b10] text-[#8b97b0]'}">${x.sym}</button>`
+    ).join('');
+    const pb = document.getElementById('mPinBtn');
+    pb.textContent = pinned ? 'Unpin' : 'Pin';
+    pb.className = 'btn-dark py-2 text-xs' + (pinned ? ' pin-on' : '');
+  } else {
+    const stats = [{ t:'H:35%', c:'#00e5ff' }, { t:'R:0%', c:'#3b82f6' }, { t:'AQ:84', c:'#ffcc00' }];
+    const st = stats[wStatIdx];
+    const el = document.getElementById('wStat');
+    el.textContent = st.t; el.style.color = st.c;
+    document.querySelectorAll('.wp').forEach((b, i) => b.classList.toggle('active', i === wStatIdx));
+    document.getElementById('liveBadge').textContent = mode === 'auto' ? `Next: ${nextLbl} in ${autoCountdown}s` : 'Bengaluru';
+    const pb = document.getElementById('wPinBtn');
+    pb.textContent = pinned ? 'Unpin' : 'Pin';
+    pb.className = 'btn-dark py-2 text-xs' + (pinned ? ' pin-on' : '');
+  }
+}
+
+function selTicker(i) { tickerIdx = i; renderLive(); }
+function setWStat(i) { wStatIdx = i; renderLive(); }
+function togglePin() { pinned = !pinned; renderLive(); }
+
+// Settings: Auto Rotate Playlist
+function toggleAppInPlaylist(id) {
+  const a = getApps().find(x => x.id === id);
+  if (a) a.enabled = !a.enabled;
+  renderPlaylist();
+}
+function dwellToIdx(sec) {
+  let best = 0, bestDiff = 999999;
+  DWELL_STOPS.forEach((v, i) => {
+    const d = Math.abs(v - sec);
+    if (d < bestDiff) { bestDiff = d; best = i; }
+  });
+  return best;
+}
+function setAppDwellIdx(id, idx) {
+  const a = getApps().find(x => x.id === id);
+  const sec = DWELL_STOPS[Math.max(0, Math.min(DWELL_STOPS.length - 1, parseInt(idx, 10)))];
+  if (a) a.dwell = sec;
+  const lbl = document.getElementById('dwVal_' + id);
+  if (lbl) lbl.textContent = fmtSec(sec);
+}
+function fmtSec(s) {
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m}m ${r}s` : `${m}m`;
+}
+function renderPlaylist() {
+  const apps = getApps();
+  const activeCnt = apps.filter(a => a.enabled).length;
+  document.getElementById('plCountBadge').textContent = `${activeCnt} active`;
+  document.getElementById('playlistRows').innerHTML = apps.map(a => {
+    const idx = dwellToIdx(a.dwell);
+    return `
+    <div class="bg-[#090b10] border border-[#20293a] rounded-xl px-3 py-2.5 space-y-2 ${a.enabled ? '' : 'opacity-50'}">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-white">${a.icon} ${a.label}</span>
+        <div onclick="toggleAppInPlaylist('${a.id}')" class="toggle-track ${a.enabled ? 'on' : ''}"><div class="toggle-knob"></div></div>
+      </div>
+      ${a.enabled ? `<div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-[#8b97b0]">Play for</span>
+          <span id="dwVal_${a.id}" class="font-mono font-bold text-[#93c5fd] tabular-nums">${fmtSec(a.dwell)}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] text-[#64748b] font-mono">10s</span>
+          <input type="range" min="0" max="${DWELL_STOPS.length - 1}" step="1" value="${idx}"
+            class="flex-1 accent-[#3b82f6] cursor-pointer"
+            oninput="setAppDwellIdx('${a.id}', this.value)" />
+          <span class="text-[10px] text-[#64748b] font-mono">10m</span>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+function savePlaylist() {
+  nvmWrites++; document.getElementById('nvmCnt').textContent = nvmWrites;
+  toast('Playlist saved to NVM!');
+}
+
+// Settings: Display Defaults
+function pickDefBright(v) {
+  defBright = parseInt(v);
+  document.getElementById('defSlider').value = defBright;
+  document.getElementById('defVal').textContent = defBright + '%';
+  document.querySelectorAll('.dbp').forEach(b => b.classList.toggle('active', parseInt(b.textContent) === defBright));
+}
+function renderStartupModes() {
+  const opts = [{ id:'auto', label:'🔁 Auto' }, ...getApps().slice(0,2).map(a => ({ id:a.id, label:a.label }))];
+  document.getElementById('startupModeBtns').innerHTML = opts.map(o =>
+    `<button onclick="startupMode='${o.id}';renderStartupModes()" class="btn-dark ${startupMode===o.id ? 'active' : ''} py-1.5">${o.label}</button>`
+  ).join('');
+}
+function saveDisplayDefaults() {
+  nvmWrites++; document.getElementById('nvmCnt').textContent = nvmWrites;
+  document.getElementById('defBrightBadge').textContent = `Default ${defBright}%`;
+  toast('Display defaults saved!');
+}
+function saveCity() {
+  const c = document.getElementById('cityIn').value.trim() || 'Bengaluru';
+  nvmWrites++; document.getElementById('nvmCnt').textContent = nvmWrites;
+  document.getElementById('cityCoord').textContent = `Resolved: ${c} (updated)`;
+  toast(`Saved city: ${c}`);
+}
+
+// Schedule Tab
+function toggleMaster() {
+  masterOn = !masterOn;
+  document.getElementById('masterToggle').classList.toggle('on', masterOn);
+  document.getElementById('schedStatus').textContent = masterOn ? 'Next: 16:00 Auto Rotate • 55%' : 'All routines paused';
+  renderRoutines();
+}
+function toggleRoutine(id) { const r = routines.find(x => x.id === id); if (r) r.enabled = !r.enabled; renderRoutines(); }
+function deleteRoutine(id) { routines = routines.filter(x => x.id !== id); renderRoutines(); toast('Routine removed'); }
+function toggleForm(show) { document.getElementById('addForm').classList.toggle('hidden', !show); document.getElementById('addBtn').classList.toggle('hidden', show); }
+function setAct(a) {
+  formAct = a;
+  document.getElementById('actOn').classList.toggle('active', a === 'on');
+  document.getElementById('actOff').classList.toggle('active', a === 'off');
+  document.getElementById('onFields').classList.toggle('hidden', a === 'off');
+}
+function addRoutine() {
+  const t = document.getElementById('fTime').value || '20:00';
+  const d = document.getElementById('fDays').value;
+  const sc = formAct === 'off' ? '' : document.getElementById('fScreen').value;
+  const br = formAct === 'off' ? null : parseInt(document.getElementById('fBright').value);
+  routines.push({ id:Date.now(), time:t, days:d, power:formAct, screen:sc, brightness:br, enabled:true });
+  routines.sort((a,b) => a.time.localeCompare(b.time));
+  nvmWrites++; document.getElementById('nvmCnt').textContent = nvmWrites;
+  toggleForm(false);
+  renderRoutines();
+  toast('Routine saved!');
+}
+function renderRoutines() {
+  const el = document.getElementById('routineList');
+  el.innerHTML = routines.map(r => {
+    let summary = r.power === 'off' ? 'Display OFF' : ([SCR_LBL[r.screen], r.brightness != null ? r.brightness + '%' : ''].filter(Boolean).join(' • ') || 'Display ON');
+    const dim = (!masterOn || !r.enabled) ? 'opacity-45' : '';
+    return `
+      <div class="flex items-center justify-between gap-2 bg-[#090b10] border border-[#20293a] rounded-xl px-3 py-2 ${dim}">
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-2">
+            <span class="font-mono font-bold text-sm text-white">${r.time}</span>
+            <span class="text-[11px] text-[#8b97b0]">${DAY_LBL[r.days]}</span>
+          </div>
+          <div class="text-[11px] ${r.power==='off' ? 'text-[#ff7875]' : 'text-[#93c5fd]'} truncate">${summary}</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="deleteRoutine(${r.id})" class="text-[11px] text-[#64748b] hover:text-[#ff5252] px-1">✕</button>
+          <div onclick="toggleRoutine(${r.id})" class="toggle-track ${r.enabled && masterOn ? 'on' : ''}"><div class="toggle-knob"></div></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+renderStrip();
+renderLive();
+renderPlaylist();
+renderStartupModes();
+renderRoutines();
+
+let tickCount = 0;
+setInterval(() => {
+  tickCount++;
+  if (!pinned && activeScreen === 'market' && tickCount % 3 === 0) tickerIdx = (tickerIdx + 1) % TICKERS.length;
+  if (!pinned && activeScreen === 'weather' && tickCount % 3 === 0) wStatIdx = (wStatIdx + 1) % 3;
+  if (mode === 'auto' && !pinned) {
+    autoCountdown--;
+    if (autoCountdown <= 0) {
+      activeScreen = activeScreen === 'market' ? 'weather' : 'market';
+      autoCountdown = 12;
+    }
+    const pct = Math.round(((12 - autoCountdown) / 12) * 100);
+    document.getElementById('autoBarM').style.width = pct + '%';
+    document.getElementById('autoBarW').style.width = pct + '%';
+  }
+  renderLive();
+}, 1000);
+</script>
+</body>
+</html>

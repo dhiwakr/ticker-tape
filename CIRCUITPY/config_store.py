@@ -1,14 +1,12 @@
 """Live RAM state + compact power-cut-safe NVM persistence.
 
-Brightness and display power live strictly in RAM (defaulting to 75% and ON on
-boot/power cut) so frequent adjustments cause ZERO flash writes and never
-collide with HUB75 RGBMatrix DMA/timer interrupts.
+Live controls (power, brightness, active screen, Auto/Manual mode) stay
+strictly in RAM so frequent toggles and scheduled automation triggers cause
+ZERO flash writes.
 
-Only infrequent user settings (screen mode, location, timezone, automation
-rules) are persisted to microcontroller.nvm. On ESP32-S3, CircuitPython maps
-microcontroller.nvm to ESP-IDF NVS with native atomic copy-on-write for small
-blobs; storing a compact CRC32-checked payload at offset 0 keeps the blob
-under ~256 bytes so NVS always maintains two atomic copies cleanly.
+Only explicit Save actions (Display Defaults, Auto Rotate Playlist, City,
+Daily Routines) write a compact CRC32-checked payload to microcontroller.nvm
+while DisplayManager safely pauses the HUB75 Protomatter timer ISR.
 """
 
 import json
@@ -30,17 +28,23 @@ SAVE_DEBOUNCE_SECONDS = 2.0
 DEFAULT_STARTUP_BRIGHTNESS = 75
 DEFAULT_STARTUP_POWER = True
 
+DEFAULT_PLAYLIST = {
+    "market": {"on": True, "dwell": 60},
+    "weather": {"on": True, "dwell": 20},
+}
+
 DEFAULT_PERSISTENT = {
     "startup_brightness": DEFAULT_STARTUP_BRIGHTNESS,
     "startup_screen": "market",
-    "mode": "manual",          # "manual" or "auto" (Auto deferred for later)
-    "auto_dwell_seconds": 20,
-    "tz_offset_minutes": 330,  # Default IST (+05:30)
+    "startup_mode": "manual",   # "manual" or "auto"
+    "playlist": DEFAULT_PLAYLIST,
+    "tz_offset_minutes": 330,   # Default IST (+05:30)
     "use_24h": True,
     "city": "Bengaluru",
     "lat": 12.9716,
     "lon": 77.5946,
-    "rules": [],               # Reserved for Phase 3 automation rules
+    "schedules_enabled": True,
+    "rules": [],                # Up to 10 compact Daily Routine dicts
 }
 
 
@@ -69,6 +73,67 @@ def _clamp_int(val, low: int, high: int, fallback: int) -> int:
     return n
 
 
+def sanitize_rule(raw, fallback_id: int = 1):
+    """Validate and compact a single Daily Routine rule dict."""
+    if not isinstance(raw, dict):
+        return None
+    t_str = str(raw.get("t") or raw.get("time") or "").strip()
+    if len(t_str) != 5 or t_str[2] != ":":
+        return None
+    try:
+        hh = int(t_str[:2])
+        mm = int(t_str[3:])
+    except ValueError:
+        return None
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+
+    days = raw.get("d") or raw.get("days") or "daily"
+    if days not in ("daily", "weekdays", "weekends"):
+        days = "daily"
+
+    pwr = raw.get("p") or raw.get("power") or "on"
+    if pwr not in ("on", "off"):
+        pwr = "on"
+
+    scr = str(raw.get("s") if "s" in raw else raw.get("screen", "") or "").strip()[:24]
+    raw_b = raw.get("b") if "b" in raw else raw.get("brightness")
+    if pwr == "off":
+        scr = ""
+        bright = None
+    else:
+        bright = None if raw_b is None or raw_b == "" else _clamp_int(raw_b, 10, 100, 75)
+
+    en = raw.get("en") if "en" in raw else raw.get("enabled", True)
+    rid = _clamp_int(raw.get("id"), 1, 999999, fallback_id)
+
+    return {
+        "id": rid,
+        "t": f"{hh:02d}:{mm:02d}",
+        "d": days,
+        "p": pwr,
+        "s": scr,
+        "b": bright,
+        "en": bool(en),
+    }
+
+
+def sanitize_playlist(raw) -> dict:
+    clean = {k: dict(v) for k, v in DEFAULT_PLAYLIST.items()}
+    if not isinstance(raw, dict):
+        return clean
+    for sid, entry in raw.items():
+        if not isinstance(sid, str) or not sid or not isinstance(entry, dict):
+            continue
+        key = sid[:24]
+        default_dwell = DEFAULT_PLAYLIST.get(key, {}).get("dwell", 30)
+        clean[key] = {
+            "on": bool(entry.get("on", True)),
+            "dwell": _clamp_int(entry.get("dwell"), 10, 600, default_dwell),
+        }
+    return clean
+
+
 class ConfigStore:
     """Compact CRC32-checked NVM store for infrequent settings + RAM-only runtime state."""
 
@@ -80,13 +145,15 @@ class ConfigStore:
         else:
             self._nvm = None
 
-        self._max_len = min(1024, len(self._nvm)) if self._nvm is not None else 0
+        # Use up to 1536 bytes so 10 rules + playlist fit with plenty of headroom
+        self._max_len = min(1536, len(self._nvm)) if self._nvm is not None else 0
 
-        self.state = dict(DEFAULT_PERSISTENT)
+        self.state = self._sanitize(DEFAULT_PERSISTENT)
         # RAM-only live controls (never written to flash)
         self.runtime = {
             "power": DEFAULT_STARTUP_POWER,
             "brightness": DEFAULT_STARTUP_BRIGHTNESS,
+            "mode": "manual",
             "active_screen": "market",
         }
 
@@ -99,6 +166,7 @@ class ConfigStore:
 
         self.load()
         self.runtime["brightness"] = self.state["startup_brightness"]
+        self.runtime["mode"] = self.state["startup_mode"]
         self.runtime["active_screen"] = self.state["startup_screen"]
 
     def set_flash_guard(self, guard_fn):
@@ -106,17 +174,29 @@ class ConfigStore:
         self._flash_guard = guard_fn
 
     def _sanitize(self, data: dict) -> dict:
-        clean = dict(DEFAULT_PERSISTENT)
+        clean = {
+            "startup_brightness": DEFAULT_STARTUP_BRIGHTNESS,
+            "startup_screen": "market",
+            "startup_mode": "manual",
+            "playlist": {k: dict(v) for k, v in DEFAULT_PLAYLIST.items()},
+            "tz_offset_minutes": 330,
+            "use_24h": True,
+            "city": "Bengaluru",
+            "lat": 12.9716,
+            "lon": 77.5946,
+            "schedules_enabled": True,
+            "rules": [],
+        }
         if "startup_brightness" in data:
             clean["startup_brightness"] = _clamp_int(
                 data["startup_brightness"], 10, 100, DEFAULT_STARTUP_BRIGHTNESS
             )
         if isinstance(data.get("startup_screen"), str) and data["startup_screen"]:
             clean["startup_screen"] = data["startup_screen"][:24]
-        if data.get("mode") in ("manual", "auto"):
-            clean["mode"] = data["mode"]
-        if "auto_dwell_seconds" in data:
-            clean["auto_dwell_seconds"] = _clamp_int(data["auto_dwell_seconds"], 5, 300, 20)
+        if data.get("startup_mode") in ("manual", "auto"):
+            clean["startup_mode"] = data["startup_mode"]
+        if "playlist" in data:
+            clean["playlist"] = sanitize_playlist(data["playlist"])
         if "tz_offset_minutes" in data:
             clean["tz_offset_minutes"] = _clamp_int(data["tz_offset_minutes"], -720, 840, 330)
         if "use_24h" in data:
@@ -131,13 +211,28 @@ class ConfigStore:
                     clean[coord] = float(data[coord])
                 except (TypeError, ValueError):
                     clean[coord] = default_val
+        if "schedules_enabled" in data:
+            clean["schedules_enabled"] = bool(data["schedules_enabled"])
         if isinstance(data.get("rules"), list):
-            clean["rules"] = data["rules"][:12]
+            sanitized_rules = []
+            seen_ids = set()
+            next_id = 1
+            for raw_r in data["rules"][:10]:
+                while next_id in seen_ids:
+                    next_id += 1
+                r = sanitize_rule(raw_r, fallback_id=next_id)
+                if r is not None:
+                    if r["id"] in seen_ids:
+                        r["id"] = next_id
+                    seen_ids.add(r["id"])
+                    sanitized_rules.append(r)
+            sanitized_rules.sort(key=lambda x: x["t"])
+            clean["rules"] = sanitized_rules
         return clean
 
     def load(self):
         """Load persisted settings from offset 0 of NVM if valid."""
-        self.state = dict(DEFAULT_PERSISTENT)
+        self.state = self._sanitize(DEFAULT_PERSISTENT)
         self._last_saved_bytes = b""
         self.loaded_from_nvm = False
 
@@ -168,11 +263,14 @@ class ConfigStore:
         return self.state.get(key, default)
 
     def set_runtime(self, key: str, value):
-        """Update RAM-only state (brightness, power) with zero flash writes."""
+        """Update RAM-only state (power, brightness, mode, screen) with zero flash writes."""
         if key == "brightness":
             self.runtime["brightness"] = _clamp_int(value, 10, 100, DEFAULT_STARTUP_BRIGHTNESS)
         elif key == "power":
             self.runtime["power"] = bool(value)
+        elif key == "mode":
+            if value in ("manual", "auto"):
+                self.runtime["mode"] = value
         else:
             self.runtime[key] = value
 

@@ -125,5 +125,6 @@ python3 tools/push_to_board.py --only web_ui.html  # Single-file push
 - [x] Modular screen framework & local mobile Web App (Power, Brightness, Pin, Refresh, Settings)
 - [x] Live Market Quote screen (Google Sheet watchlist + Yahoo Finance)
 - [x] Weather Clock screen (24h NTP clock, pixel-art icons, Temp, Humidity, Precip %, AQI)
-- [ ] Auto screen rotation & scheduled automations (ON/OFF, brightness, screen switching)
-- [ ] Additional screens (Desk Message / Pomodoro, optional scrolling ticker)
+- [x] Auto screen rotation & scheduled automations (ON/OFF, brightness, screen switching)
+- [ ] Additional Tidbyt-style apps (Desk Message / Pomodoro, World Clock, Sports, etc.)
+- [ ] **Platform Scaling *(trigger at 4+ apps)*:** Lazy screen loading (build `displayio.Group` on demand to keep boot fast & RAM flat) + dynamic Apps playlist & schema-driven Web App UI (no manual HTML edits per new app)

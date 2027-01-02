@@ -38,7 +38,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .pwr.on{background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.5);color:var(--up)}
 .pwr.off{background:rgba(255,82,82,.12);border-color:rgba(255,82,82,.45);color:var(--down)}
 
-/* Compact Global Brightness Bar above tabs */
+/* Global Brightness Bar above tabs */
 .bright-bar{
   background:var(--card);border:1px solid var(--border);border-radius:14px;
   padding:10px 13px;display:flex;flex-direction:column;gap:8px;
@@ -46,10 +46,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .bright-top{display:flex;align-items:center;gap:10px}
 .sun-ico{font-size:1rem;opacity:.85;user-select:none}
 .bright-top input[type=range]{flex:1;accent-color:var(--accent);height:6px;cursor:pointer}
-.val-pill{
-  min-width:42px;text-align:right;font-weight:700;font-size:.88rem;
-  font-variant-numeric:tabular-nums;
-}
+.val-pill{min-width:42px;text-align:right;font-weight:700;font-size:.88rem;font-variant-numeric:tabular-nums}
 .mini-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .mini-presets button{
   min-height:30px;border-radius:8px;border:1px solid var(--border);
@@ -57,37 +54,46 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 }
 .mini-presets button.active{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.2)}
 
-/* Top Navigation: Direct Screen Tabs + Settings */
+/* Permanent 3-Tab Top Nav */
 .nav-bar{
-  display:flex;gap:5px;background:var(--card);border:1px solid var(--border);
-  border-radius:13px;padding:4px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:5px;
+  background:var(--card);border:1px solid var(--border);border-radius:13px;padding:4px;
 }
 .nav-tab{
-  flex:1;min-height:38px;border:none;border-radius:10px;background:transparent;
+  min-height:38px;border:none;border-radius:10px;background:transparent;
   color:var(--muted);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .15s;
-  white-space:nowrap;padding:0 10px;
 }
-.nav-tab.gear{flex:0 0 44px;font-size:1.05rem;padding:0}
 .nav-tab.active{background:var(--card2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 
-.view{display:flex;flex-direction:column;gap:12px}
+/* Horizontally Scrollable App Strip inside Display */
+.pill-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.pill-strip::-webkit-scrollbar{display:none}
+.app-pill{
+  flex:0 0 auto;min-height:36px;padding:0 13px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--muted);
+  font-size:.82rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:all .12s;
+}
+.app-pill.active{background:rgba(59,130,246,.22);border-color:var(--accent);color:#fff}
+.app-pill.auto-on{background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.55);color:var(--up)}
+
+.view{display:flex;flex-direction:column;gap:11px}
 .hidden{display:none!important}
 
 .card{
   background:var(--card);border:1px solid var(--border);border-radius:16px;
-  padding:14px 15px;display:flex;flex-direction:column;gap:12px;
+  padding:14px 15px;display:flex;flex-direction:column;gap:11px;
 }
 .card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card-title{font-size:.73rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
 .badge{font-size:.72rem;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
 .badge.pin{background:rgba(255,140,26,.16);color:var(--amber)}
+.badge.auto{background:rgba(0,230,118,.14);color:var(--up)}
 .hint{font-size:.77rem;color:var(--muted);margin:0}
-.field-lbl{font-size:.76rem;color:var(--muted);font-weight:600;margin-bottom:-4px}
+.field-lbl{font-size:.75rem;color:var(--muted);font-weight:600;margin-bottom:-4px}
 
 .matrix-box{
   background:#040608;border:1px solid #1e2636;border-radius:12px;padding:14px 16px;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  transition:opacity .2s;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:opacity .2s;
 }
 .matrix-box.dimmed{opacity:.35}
 .m-top{display:flex;justify-content:space-between;align-items:baseline;font-size:1.15rem;font-weight:700}
@@ -100,6 +106,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .m-price.down{color:var(--down)}
 .m-price.err{color:var(--amber)}
 .m-meta{text-align:center;font-size:.72rem;color:var(--muted);margin-top:4px}
+
+.prog-wrap{height:4px;background:var(--card2);border-radius:999px;overflow:hidden;margin-top:10px}
+.prog-fill{height:100%;background:var(--up);border-radius:999px;transition:width .4s}
 
 .wx-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .wx-ico{font-size:2.3rem;line-height:1}
@@ -114,8 +123,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .wx-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 button.wx-pill{
   background:var(--bg);border:1px solid var(--border);border-radius:11px;
-  padding:9px 6px;text-align:center;cursor:pointer;color:var(--text);
-  transition:border-color .12s,background .12s,transform .1s;
+  padding:9px 6px;text-align:center;cursor:pointer;color:var(--text);transition:all .12s;
 }
 button.wx-pill:active{transform:scale(.97)}
 button.wx-pill.cur{border-color:var(--accent);background:rgba(59,130,246,.15)}
@@ -126,7 +134,7 @@ button.wx-pill .pv{font-weight:700;font-size:.92rem;margin-top:3px;font-family:u
 button.btn{
   flex:1;min-height:42px;border-radius:11px;border:1px solid var(--border);
   background:var(--card2);color:var(--text);font-size:.86rem;font-weight:600;
-  cursor:pointer;padding:8px 10px;transition:background .12s,border-color .12s;
+  cursor:pointer;padding:8px 10px;transition:all .12s;
 }
 button.btn:active{transform:scale(.98)}
 button.btn.active{background:rgba(59,130,246,.2);border-color:var(--accent);color:#93c5fd}
@@ -134,27 +142,63 @@ button.btn.pin-on{background:rgba(255,140,26,.16);border-color:rgba(255,140,26,.
 button.btn.danger{color:var(--down);border-color:rgba(255,82,82,.4);background:rgba(255,82,82,.08)}
 button.btn:disabled{opacity:.55;cursor:default}
 
-input.txt{
-  width:100%;min-height:42px;border-radius:11px;border:1px solid var(--border);
-  background:var(--bg);color:var(--text);font-size:.92rem;padding:8px 12px;outline:none;
+input.txt,select.sel{
+  width:100%;min-height:40px;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);font-size:.9rem;padding:7px 11px;outline:none;
 }
-input.txt:focus{border-color:var(--accent)}
+input.txt:focus,select.sel:focus{border-color:var(--accent)}
 
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{
   padding:7px 11px;border-radius:9px;border:1px solid var(--border);
   background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600;
-  cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-  transition:all .12s;
+  cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;transition:all .12s;
 }
 .chip:active{transform:scale(.96)}
 .chip.cur{background:rgba(59,130,246,.22);border-color:var(--accent);color:#fff}
 
-.slider-row{display:flex;align-items:center;gap:12px}
+/* Toggle Switch */
+.sw{
+  width:42px;height:24px;border-radius:999px;background:var(--border);
+  position:relative;cursor:pointer;flex-shrink:0;transition:background .15s;border:none;padding:0;
+}
+.sw.on{background:#00c853}
+.sw::after{
+  content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
+  border-radius:50%;background:#fff;transition:transform .15s;
+}
+.sw.on::after{transform:translateX(18px)}
+
+/* Routine & Playlist Rows */
+.sub-card{
+  background:var(--bg);border:1px solid #20293a;border-radius:12px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+}
+.sub-card.dim{opacity:.48}
+.r-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.r-time{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.98rem;font-weight:700;color:#fff}
+.r-days{font-size:.74rem;color:var(--muted);margin-left:8px}
+.r-desc{font-size:.76rem;color:#93c5fd;margin-top:2px}
+.r-desc.off{color:#ff7875}
+.del-btn{
+  background:none;border:none;color:var(--muted);font-size:.9rem;
+  cursor:pointer;padding:4px 6px;border-radius:6px;
+}
+.del-btn:hover{color:var(--down)}
+
+.add-box{
+  background:var(--bg);border:1px solid #2b3750;border-radius:12px;
+  padding:12px;display:flex;flex-direction:column;gap:10px;
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slider-row{display:flex;align-items:center;gap:10px}
 .slider-row input[type=range]{flex:1;accent-color:var(--accent);height:6px;cursor:pointer}
+.end-lbl{font-size:.7rem;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dur-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:#93c5fd;font-size:.82rem}
+
 .presets{display:flex;gap:6px}
 .presets button{
-  flex:1;min-height:36px;border-radius:9px;border:1px solid var(--border);
+  flex:1;min-height:34px;border-radius:9px;border:1px solid var(--border);
   background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;
 }
 .presets button.active{border-color:var(--accent);color:var(--text);background:rgba(59,130,246,.18)}
@@ -184,7 +228,7 @@ input.txt:focus{border-color:var(--accent)}
     <button id="pwrBtn" class="pwr on" onclick="togglePower()">● ON</button>
   </header>
 
-  <!-- Common Global Brightness Control -->
+  <!-- Global Brightness Control -->
   <div class="bright-bar">
     <div class="bright-top">
       <span class="sun-ico" title="Brightness">☀️</span>
@@ -199,77 +243,162 @@ input.txt:focus{border-color:var(--accent)}
     </div>
   </div>
 
-  <!-- Direct Screen Tabs + Settings -->
-  <nav id="navBar" class="nav-bar"></nav>
+  <!-- Permanent 3-Tab Navigation -->
+  <nav class="nav-bar">
+    <button id="tabDisplay" class="nav-tab active" onclick="setNav('display')">Display</button>
+    <button id="tabSchedule" class="nav-tab" onclick="setNav('schedule')">Schedule</button>
+    <button id="tabSettings" class="nav-tab" onclick="setNav('settings')">Settings</button>
+  </nav>
 
-  <!-- MARKET QUOTE VIEW -->
-  <div id="viewMarket" class="view">
+  <!-- TAB 1: DISPLAY -->
+  <div id="viewDisplay" class="view">
+    <div id="appStrip" class="pill-strip"></div>
+
     <section class="card">
       <div class="card-hd">
-        <span class="card-title">Live Matrix</span>
-        <span id="posBadge" class="badge">--</span>
+        <span id="liveHdr" class="card-title">Live Matrix</span>
+        <span id="liveBadge" class="badge">--</span>
       </div>
-      <div id="matrixBox" class="matrix-box">
-        <div class="m-top">
-          <span id="mSym" class="m-sym">----</span>
-          <span id="mPct" class="m-pct up">+0.00%</span>
+
+      <!-- Market Quote Live Panel -->
+      <div id="panelMarket">
+        <div id="matrixBox" class="matrix-box">
+          <div class="m-top">
+            <span id="mSym" class="m-sym">----</span>
+            <span id="mPct" class="m-pct up">+0.00%</span>
+          </div>
+          <div id="mPrice" class="m-price up">---.--</div>
+          <div id="mMeta" class="m-meta">Loading live quote…</div>
+          <div id="autoProgM" class="prog-wrap hidden"><div id="autoFillM" class="prog-fill" style="width:0%"></div></div>
         </div>
-        <div id="mPrice" class="m-price up">---.--</div>
-        <div id="mMeta" class="m-meta">Loading live quote…</div>
+        <div id="wlChips" class="chips" style="margin-top:11px"></div>
+        <div class="row" style="margin-top:11px">
+          <button id="pinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
+          <button id="syncBtn" class="btn" onclick="syncNow()">↻ Refresh</button>
+        </div>
+        <div id="syncMeta" class="foot-meta" style="margin-top:8px">Syncing watchlist…</div>
       </div>
-      <div id="wlChips" class="chips"></div>
-      <div class="row">
-        <button id="pinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
-        <button id="syncBtn" class="btn" onclick="syncNow()">↻ Refresh</button>
+
+      <!-- Weather Clock Live Panel -->
+      <div id="panelWeather" class="hidden">
+        <div id="wxMatrixBox" class="matrix-box">
+          <div class="wx-top">
+            <span id="wxIco" class="wx-ico">☁️</span>
+            <div class="wx-r">
+              <div class="wx-date"><span id="wxWday" class="wx-wday">---</span><span id="wxDm" class="wx-dm">-- ---</span></div>
+              <div id="wxTime" class="wx-time">--:--</div>
+            </div>
+          </div>
+          <div class="wx-bot">
+            <span id="wxTemp" class="wx-temp">--°C</span>
+            <span id="wxStat" style="color:var(--cyan)">H:--%</span>
+          </div>
+          <div id="wxMeta" class="m-meta">Bengaluru • 24h</div>
+          <div id="autoProgW" class="prog-wrap hidden"><div id="autoFillW" class="prog-fill" style="width:0%"></div></div>
+        </div>
+        <div class="wx-pills" style="margin-top:11px">
+          <button id="wp0" class="wx-pill" onclick="selectWeatherStat(0)">
+            <div class="pl">Humidity</div>
+            <div id="wpHum" class="pv" style="color:var(--cyan)">--%</div>
+          </button>
+          <button id="wp1" class="wx-pill" onclick="selectWeatherStat(1)">
+            <div class="pl">Precip</div>
+            <div id="wpRain" class="pv" style="color:var(--blue)">--%</div>
+          </button>
+          <button id="wp2" class="wx-pill" onclick="selectWeatherStat(2)">
+            <div class="pl">AQI</div>
+            <div id="wpAqi" class="pv">--</div>
+          </button>
+        </div>
+        <div class="row" style="margin-top:11px">
+          <button id="wxPinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
+          <button id="wxRefBtn" class="btn" onclick="refreshWeather()">↻ Refresh</button>
+        </div>
       </div>
-      <div id="syncMeta" class="foot-meta">Syncing watchlist…</div>
     </section>
   </div>
 
-  <!-- WEATHER CLOCK VIEW -->
-  <div id="viewWeather" class="view hidden">
+  <!-- TAB 2: SCHEDULE -->
+  <div id="viewSchedule" class="view hidden">
     <section class="card">
       <div class="card-hd">
-        <span class="card-title">Live Matrix</span>
-        <span id="wxBadge" class="badge">Bengaluru</span>
+        <div>
+          <div class="card-title">Daily Routines</div>
+          <div id="schedStatus" class="hint" style="margin-top:2px">Loading…</div>
+        </div>
+        <button id="masterSw" class="sw on" onclick="toggleMasterSchedule()" aria-label="Enable schedules"></button>
       </div>
-      <div id="wxMatrixBox" class="matrix-box">
-        <div class="wx-top">
-          <span id="wxIco" class="wx-ico">☁️</span>
-          <div class="wx-r">
-            <div class="wx-date"><span id="wxWday" class="wx-wday">---</span><span id="wxDm" class="wx-dm">-- ---</span></div>
-            <div id="wxTime" class="wx-time">--:--</div>
+
+      <div id="routineList" style="display:flex;flex-direction:column;gap:8px"></div>
+
+      <div id="emptyPresetWrap" class="hidden">
+        <p class="hint" style="margin-bottom:8px">No routines yet. Add your own or load a starter set (Wake, Market Hours, Auto, Night Sleep).</p>
+        <button class="btn" style="width:100%" onclick="loadStarterRoutines()">✨ Load Starter Routines</button>
+      </div>
+
+      <!-- Progressive Add Routine Form -->
+      <div id="addForm" class="add-box hidden">
+        <div class="card-hd">
+          <span class="card-title" style="color:#93c5fd">New Routine</span>
+          <button class="del-btn" onclick="toggleAddForm(false)">✕</button>
+        </div>
+        <div class="grid2">
+          <div>
+            <div class="field-lbl" style="margin-bottom:4px">Time (24h)</div>
+            <input id="fTime" class="txt" type="time" value="20:00">
+          </div>
+          <div>
+            <div class="field-lbl" style="margin-bottom:4px">Days</div>
+            <select id="fDays" class="sel">
+              <option value="daily">Every day</option>
+              <option value="weekdays">Mon–Fri</option>
+              <option value="weekends">Sat–Sun</option>
+            </select>
           </div>
         </div>
-        <div class="wx-bot">
-          <span id="wxTemp" class="wx-temp">--°C</span>
-          <span id="wxStat" style="color:var(--cyan)">H:--%</span>
+        <div>
+          <div class="field-lbl" style="margin-bottom:4px">Display Action</div>
+          <div class="row">
+            <button id="actOn" class="btn active" onclick="setFormAction('on')">Turn ON / Set</button>
+            <button id="actOff" class="btn" onclick="setFormAction('off')">Turn OFF (Sleep)</button>
+          </div>
         </div>
-        <div id="wxMeta" class="m-meta">Bengaluru • IST 24h</div>
+        <div id="onFields" style="display:flex;flex-direction:column;gap:10px">
+          <div>
+            <div class="field-lbl" style="margin-bottom:4px">Screen</div>
+            <select id="fScreen" class="sel"></select>
+          </div>
+          <div>
+            <div class="card-hd" style="margin-bottom:4px">
+              <span class="field-lbl" style="margin:0">Brightness</span>
+              <span id="fBrightLbl" class="dur-val">30%</span>
+            </div>
+            <div class="slider-row">
+              <input id="fBright" type="range" min="10" max="100" step="5" value="30" oninput="document.getElementById('fBrightLbl').textContent=this.value+'%'">
+            </div>
+          </div>
+        </div>
+        <button id="saveRuleBtn" class="btn active" onclick="saveNewRoutine()">Save Routine</button>
       </div>
-      <div class="wx-pills">
-        <button id="wp0" class="wx-pill" onclick="selectWeatherStat(0)">
-          <div class="pl">Humidity</div>
-          <div id="wpHum" class="pv" style="color:var(--cyan)">--%</div>
-        </button>
-        <button id="wp1" class="wx-pill" onclick="selectWeatherStat(1)">
-          <div class="pl">Precip</div>
-          <div id="wpRain" class="pv" style="color:var(--blue)">--%</div>
-        </button>
-        <button id="wp2" class="wx-pill" onclick="selectWeatherStat(2)">
-          <div class="pl">AQI</div>
-          <div id="wpAqi" class="pv">--</div>
-        </button>
-      </div>
-      <div class="row">
-        <button id="wxPinBtn" class="btn" onclick="sendAction('toggle_pin')">Pin</button>
-        <button id="wxRefBtn" class="btn" onclick="refreshWeather()">↻ Refresh</button>
-      </div>
+
+      <button id="addRuleBtn" class="btn" onclick="toggleAddForm(true)">+ Add Routine</button>
     </section>
   </div>
 
-  <!-- SETTINGS VIEW (Properly Segmented) -->
+  <!-- TAB 3: SETTINGS -->
   <div id="viewSettings" class="view hidden">
+    <!-- Card 1: Auto Rotate Playlist -->
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Auto Rotate Playlist</span>
+        <span id="plCountBadge" class="badge">--</span>
+      </div>
+      <p class="hint">Choose which screens rotate in Auto mode and how long each stays on screen.</p>
+      <div id="playlistRows" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button id="savePlBtn" class="btn active" onclick="savePlaylist()">Save Playlist</button>
+    </section>
+
+    <!-- Card 2: Display Defaults -->
     <section class="card">
       <div class="card-hd">
         <span class="card-title">Display Defaults</span>
@@ -290,52 +419,51 @@ input.txt:focus{border-color:var(--accent)}
       </div>
 
       <div class="divider"></div>
-      <div class="field-lbl">Startup Screen</div>
-      <div id="startupScreenBtns" class="row"></div>
+      <div class="field-lbl">Startup Mode</div>
+      <div id="startupModeBtns" class="row"></div>
 
-      <div class="row">
-        <button id="saveDisplayBtn" class="btn active" onclick="saveDisplaySettings()">Save Display Defaults</button>
-      </div>
+      <button id="saveDisplayBtn" class="btn active" onclick="saveDisplaySettings()">Save Display Defaults</button>
     </section>
 
+    <!-- Card 3: Weather & Location -->
     <section class="card">
       <div class="card-hd">
         <span class="card-title">Weather &amp; Location</span>
-        <span class="badge">IST • 24h</span>
+        <span class="badge">24h NTP</span>
       </div>
-      <p class="hint">Powered by Open-Meteo (Weather, Rain % &amp; AQI). City resolves automatically on save.</p>
       <div class="field-lbl">City</div>
       <input id="cityInput" class="txt" type="text" placeholder="e.g. Bengaluru" autocomplete="off">
       <div id="coordMeta" class="hint" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">--</div>
-      <div class="row">
-        <button id="saveCityBtn" class="btn active" onclick="saveCitySettings()">Save City &amp; Update Weather</button>
-      </div>
+      <button id="saveCityBtn" class="btn active" onclick="saveCitySettings()">Save City &amp; Update Weather</button>
     </section>
 
+    <!-- Card 4: System & Health -->
     <section class="card">
       <div class="card-hd">
         <span class="card-title">System &amp; Health</span>
       </div>
       <div class="kv" id="sysKv"></div>
-      <div class="row">
-        <button class="btn danger" onclick="rebootDevice()">Reboot MatrixPortal S3</button>
-      </div>
+      <button class="btn danger" onclick="rebootDevice()">Reboot MatrixPortal S3</button>
     </section>
   </div>
 </div>
 <div id="toast" class="toast"></div>
 
 <script>
-const WX_EMOJI = {
-  sunny:'☀️', partly:'⛅', cloudy:'☁️', fog:'🌫️', rainy:'🌧️', storm:'⛈️', night:'🌙'
-};
+const WX_EMOJI = { sunny:'☀️', partly:'⛅', cloudy:'☁️', fog:'🌫️', rainy:'🌧️', storm:'⛈️', night:'🌙' };
+const SCR_ICO = { market:'📈', weather:'🌤' };
+const DAY_LBL = { daily:'Every day', weekdays:'Mon–Fri', weekends:'Sat–Sun' };
+const DWELL_STOPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600];
 
 let state = null;
-let viewingSettings = false;
+let currentNav = 'display';
 let dragging = false;
 let displayDirty = false;
 let cityDirty = false;
-let selectedStartupScreen = 'market';
+let playlistDirty = false;
+let draftPlaylist = {};
+let selectedStartupChoice = 'market'; // 'auto' or screen_id
+let formAction = 'on';
 let sliderTimer = null;
 let toastTimer = null;
 let brightInFlight = false;
@@ -353,9 +481,18 @@ function fmtDur(sec){
   if(sec == null) return 'never';
   if(sec < 60) return sec + 's';
   const m = Math.floor(sec / 60), s = sec % 60;
-  if(m < 60) return m + 'm ' + s + 's';
+  if(m < 60) return s ? `${m}m ${s}s` : `${m}m`;
   const h = Math.floor(m / 60);
-  return h + 'h ' + (m % 60) + 'm';
+  return `${h}h ${m % 60}m`;
+}
+
+function dwellToIdx(sec){
+  let best = 0, bestDiff = 999999;
+  DWELL_STOPS.forEach((v, i) => {
+    const d = Math.abs(v - sec);
+    if(d < bestDiff){ bestDiff = d; best = i; }
+  });
+  return best;
 }
 
 function aqiCssColor(aqi){
@@ -364,6 +501,12 @@ function aqiCssColor(aqi){
   if(aqi <= 100) return '#ffcc00';
   if(aqi <= 150) return '#ff6600';
   return 'var(--down)';
+}
+
+function screenLabel(id){
+  if(id === 'auto') return 'Auto Rotate';
+  const sc = (state?.screens || []).find(x => x.id === id);
+  return sc ? sc.label : id;
 }
 
 async function api(path, body){
@@ -378,41 +521,118 @@ async function api(path, body){
   return data;
 }
 
-function updateViews(){
-  const active = state ? state.active_screen : 'market';
-  document.getElementById('viewSettings').classList.toggle('hidden', !viewingSettings);
-  document.getElementById('viewMarket').classList.toggle('hidden', viewingSettings || active !== 'market');
-  document.getElementById('viewWeather').classList.toggle('hidden', viewingSettings || active !== 'weather');
+function setNav(tab){
+  currentNav = tab;
+  ['display','schedule','settings'].forEach(k => {
+    const cap = k[0].toUpperCase() + k.slice(1);
+    document.getElementById('tab' + cap).classList.toggle('active', k === tab);
+    document.getElementById('view' + cap).classList.toggle('hidden', k !== tab);
+  });
 }
 
-function openSettings(){
-  viewingSettings = true;
-  if(state) renderNav(state);
-  updateViews();
-}
-
-async function selectScreenTab(id){
-  viewingSettings = false;
-  if(state && state.active_screen === id){
-    renderNav(state);
-    updateViews();
-    return;
-  }
-  try{
-    render(await api('/api/screen', {screen: id}));
-  }catch(e){
-    showToast('Screen switch failed');
-  }
-}
-
-function renderNav(s){
-  const nav = document.getElementById('navBar');
-  let html = (s.screens || []).map(sc => {
-    const isAct = !viewingSettings && s.active_screen === sc.id;
-    return `<button class="nav-tab${isAct ? ' active' : ''}" onclick="selectScreenTab('${sc.id}')">${sc.label}</button>`;
+function renderAppStrip(s){
+  const strip = document.getElementById('appStrip');
+  const isAuto = s.mode === 'auto';
+  let html = `<button class="app-pill${isAuto ? ' auto-on' : ''}" onclick="selectMode('auto')">🔁 Auto</button>`;
+  html += (s.screens || []).map(sc => {
+    const isAct = !isAuto && s.active_screen === sc.id;
+    const ico = SCR_ICO[sc.id] || '⬛';
+    return `<button class="app-pill${isAct ? ' active' : ''}" onclick="selectMode('${sc.id}')">${ico} ${sc.label}</button>`;
   }).join('');
-  html += `<button class="nav-tab gear${viewingSettings ? ' active' : ''}" title="Settings" onclick="openSettings()">⚙</button>`;
-  nav.innerHTML = html;
+  strip.innerHTML = html;
+}
+
+function renderPlaylistEditor(s){
+  const screens = s.screens || [];
+  const activeCnt = screens.filter(sc => (draftPlaylist[sc.id]?.on ?? true)).length;
+  document.getElementById('plCountBadge').textContent = `${activeCnt} active`;
+  document.getElementById('playlistRows').innerHTML = screens.map(sc => {
+    const entry = draftPlaylist[sc.id] || { on: true, dwell: 30 };
+    const idx = dwellToIdx(entry.dwell);
+    const ico = SCR_ICO[sc.id] || '⬛';
+    return `
+      <div class="sub-card${entry.on ? '' : ' dim'}">
+        <div class="r-row">
+          <span style="font-size:.86rem;font-weight:600">${ico} ${sc.label}</span>
+          <button class="sw${entry.on ? ' on' : ''}" onclick="togglePlaylistApp('${sc.id}')"></button>
+        </div>
+        ${entry.on ? `
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div class="r-row">
+            <span class="hint">Play for</span>
+            <span id="dwVal_${sc.id}" class="dur-val">${fmtDur(entry.dwell)}</span>
+          </div>
+          <div class="slider-row">
+            <span class="end-lbl">10s</span>
+            <input type="range" min="0" max="${DWELL_STOPS.length - 1}" step="1" value="${idx}"
+              oninput="slidePlaylistDwell('${sc.id}', this.value)">
+            <span class="end-lbl">10m</span>
+          </div>
+        </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderStartupModeButtons(screens){
+  const opts = [{ id:'auto', label:'🔁 Auto' }, ...screens];
+  document.getElementById('startupModeBtns').innerHTML = opts.map(o =>
+    `<button class="btn${selectedStartupChoice===o.id ? ' active' : ''}" onclick="pickStartupChoice('${o.id}')">${o.label}</button>`
+  ).join('');
+}
+
+function renderRuleScreenSelect(screens){
+  const sel = document.getElementById('fScreen');
+  if(sel.options.length > 0) return;
+  let html = `<option value="">Keep current</option><option value="auto">Auto Rotate</option>`;
+  html += screens.map(sc => `<option value="${sc.id}">${sc.label}</option>`).join('');
+  sel.innerHTML = html;
+}
+
+function describeRule(r){
+  if(r.p === 'off') return 'Display OFF';
+  const parts = [];
+  if(r.s) parts.push(screenLabel(r.s));
+  if(r.b != null) parts.push(r.b + '%');
+  return parts.length ? parts.join(' • ') : 'Display ON';
+}
+
+function renderSchedules(s){
+  const sc = s.schedules || {};
+  const masterOn = sc.enabled !== false;
+  const rules = sc.rules || [];
+  document.getElementById('masterSw').className = 'sw' + (masterOn ? ' on' : '');
+
+  const nxt = sc.next || {};
+  const stEl = document.getElementById('schedStatus');
+  if(!masterOn){
+    stEl.textContent = 'All routines paused';
+  } else if(!sc.time_synced){
+    stEl.textContent = 'Waiting for NTP clock sync…';
+  } else if(nxt.rule){
+    const dayPrefix = nxt.days_ahead === 0 ? '' : (nxt.days_ahead === 1 ? 'Tomorrow ' : '');
+    stEl.textContent = `Next: ${dayPrefix}${nxt.rule.t} • ${describeRule(nxt.rule)}`;
+  } else {
+    stEl.textContent = rules.length ? 'No enabled routines' : 'No routines scheduled';
+  }
+
+  document.getElementById('emptyPresetWrap').classList.toggle('hidden', rules.length > 0);
+  document.getElementById('routineList').innerHTML = rules.map(r => {
+    const dim = (!masterOn || !r.en) ? ' dim' : '';
+    const desc = describeRule(r);
+    return `
+      <div class="sub-card${dim}">
+        <div class="r-row">
+          <div style="min-width:0">
+            <div><span class="r-time">${r.t}</span><span class="r-days">${DAY_LBL[r.d] || r.d}</span></div>
+            <div class="r-desc${r.p==='off' ? ' off' : ''}">${desc}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="del-btn" onclick="deleteRoutine(${r.id})" title="Delete">✕</button>
+            <button class="sw${r.en && masterOn ? ' on' : ''}" onclick="toggleRoutine(${r.id})"></button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
 }
 
 function render(s){
@@ -425,7 +645,6 @@ function render(s){
   pwr.className = 'pwr ' + (s.power ? 'on' : 'off');
   pwr.textContent = s.power ? '● ON' : '○ OFF';
 
-  // Global Brightness Bar (RAM-only)
   if(!dragging){
     document.getElementById('brightSlider').value = s.brightness;
     document.getElementById('brightVal').textContent = s.brightness + '%';
@@ -434,11 +653,27 @@ function render(s){
     b.className = (parseInt(b.textContent, 10) === s.brightness) ? 'active' : '';
   });
 
-  renderNav(s);
-  updateViews();
+  renderAppStrip(s);
+  renderRuleScreenSelect(s.screens || []);
 
+  // Display Tab: Live Matrix Panel
+  const isMarket = s.active_screen === 'market';
+  const isWeather = s.active_screen === 'weather';
+  document.getElementById('panelMarket').classList.toggle('hidden', !isMarket);
+  document.getElementById('panelWeather').classList.toggle('hidden', !isWeather);
+
+  const ai = s.auto_info || {};
   const ns = s.now_showing || {};
-  if(s.active_screen === 'market'){
+  const liveHdr = document.getElementById('liveHdr');
+  const liveBadge = document.getElementById('liveBadge');
+  liveHdr.textContent = ai.active ? `Auto • ${ns.label || ''}` : 'Live Matrix';
+
+  let pctDone = 0;
+  if(ai.active && ai.dwell > 0){
+    pctDone = Math.max(0, Math.min(100, Math.round(((ai.dwell - ai.seconds_left) / ai.dwell) * 100)));
+  }
+
+  if(isMarket){
     document.getElementById('matrixBox').className = 'matrix-box' + (s.power ? '' : ' dimmed');
     const cls = ns.is_error ? 'err' : (ns.is_up ? 'up' : 'down');
     document.getElementById('mSym').textContent = ns.symbol || '----';
@@ -451,36 +686,35 @@ function render(s){
     document.getElementById('mMeta').textContent =
       (ns.ticker ? ns.ticker : 'Standby') + (ns.pinned ? ' • PINNED' : '');
 
-    const pos = document.getElementById('posBadge');
+    document.getElementById('autoProgM').classList.toggle('hidden', !ai.active);
+    document.getElementById('autoFillM').style.width = pctDone + '%';
+
     if(ns.pinned){
-      pos.className = 'badge pin';
-      pos.textContent = 'PINNED ' + ((ns.index||0)+1) + '/' + (ns.total||0);
+      liveBadge.className = 'badge pin';
+      liveBadge.textContent = 'PINNED ' + ((ns.index||0)+1) + '/' + (ns.total||0);
+    } else if(ai.active && ai.next_label){
+      liveBadge.className = 'badge auto';
+      liveBadge.textContent = `Next: ${ai.next_label} in ${fmtDur(ai.seconds_left)}`;
     } else {
-      pos.className = 'badge';
-      pos.textContent = ((ns.index||0)+1) + ' / ' + (ns.total||0);
+      liveBadge.className = 'badge';
+      liveBadge.textContent = ((ns.index||0)+1) + ' / ' + (ns.total||0);
     }
 
     const pinBtn = document.getElementById('pinBtn');
     pinBtn.className = 'btn' + (ns.pinned ? ' pin-on' : '');
     pinBtn.textContent = ns.pinned ? 'Unpin' : 'Pin';
 
-    const chips = document.getElementById('wlChips');
     if(Array.isArray(ns.watchlist)){
-      chips.innerHTML = ns.watchlist.map((w, i) =>
+      document.getElementById('wlChips').innerHTML = ns.watchlist.map((w, i) =>
         `<button class="chip${i === ns.index ? ' cur' : ''}" onclick="selectTicker(${i})">${w.symbol}</button>`
       ).join('');
     }
-
     const sy = s.sync || {};
     document.getElementById('syncMeta').textContent = sy.configured
       ? `${sy.ticker_count} tickers • Sheet synced ${fmtDur(sy.ago_seconds)} ago • Dwell ${sy.display_seconds}s`
       : `${sy.ticker_count} built-in tickers`;
-  } else if(s.active_screen === 'weather'){
+  } else if(isWeather){
     document.getElementById('wxMatrixBox').className = 'matrix-box' + (s.power ? '' : ' dimmed');
-    const wxBadge = document.getElementById('wxBadge');
-    wxBadge.className = 'badge' + (ns.pinned ? ' pin' : '');
-    wxBadge.textContent = ns.pinned ? ('PINNED • ' + (ns.stat_name || '')) : (ns.city || 'Bengaluru');
-
     document.getElementById('wxIco').textContent = WX_EMOJI[ns.icon] || '☁️';
     document.getElementById('wxWday').textContent = ns.weekday || '---';
     document.getElementById('wxDm').textContent = ns.date_str || '-- ---';
@@ -502,6 +736,20 @@ function render(s){
     document.getElementById('wxMeta').textContent =
       (ns.city || 'Bengaluru') + ' • ' + (ns.condition || 'Loading…');
 
+    document.getElementById('autoProgW').classList.toggle('hidden', !ai.active);
+    document.getElementById('autoFillW').style.width = pctDone + '%';
+
+    if(ns.pinned){
+      liveBadge.className = 'badge pin';
+      liveBadge.textContent = 'PINNED • ' + (ns.stat_name || '');
+    } else if(ai.active && ai.next_label){
+      liveBadge.className = 'badge auto';
+      liveBadge.textContent = `Next: ${ai.next_label} in ${fmtDur(ai.seconds_left)}`;
+    } else {
+      liveBadge.className = 'badge';
+      liveBadge.textContent = ns.city || 'Bengaluru';
+    }
+
     document.getElementById('wpHum').textContent = ns.humidity != null ? ns.humidity + '%' : '--%';
     document.getElementById('wpRain').textContent = ns.precip_prob != null ? ns.precip_prob + '%' : '--%';
     const aqiEl = document.getElementById('wpAqi');
@@ -510,25 +758,30 @@ function render(s){
     for(let i = 0; i < 3; i++){
       document.getElementById('wp' + i).className = 'wx-pill' + (ns.stat_idx === i ? ' cur' : '');
     }
-
     const wxPin = document.getElementById('wxPinBtn');
     wxPin.className = 'btn' + (ns.pinned ? ' pin-on' : '');
     wxPin.textContent = ns.pinned ? 'Unpin' : 'Pin';
   }
 
-  // Settings: Display Defaults
+  // Schedule Tab
+  renderSchedules(s);
+
+  // Settings Tab
+  if(!playlistDirty && s.playlist){
+    draftPlaylist = JSON.parse(JSON.stringify(s.playlist));
+    renderPlaylistEditor(s);
+  }
+
   const sb = s.startup_brightness ?? 75;
-  const ss = s.startup_screen || 'market';
   document.getElementById('startupBadge').textContent = 'Default ' + sb + '%';
   if(!displayDirty){
-    selectedStartupScreen = ss;
+    selectedStartupChoice = (s.startup_mode === 'auto') ? 'auto' : (s.startup_screen || 'market');
     document.getElementById('startupSlider').value = sb;
     document.getElementById('startupVal').textContent = sb + '%';
     updateStartupPresetUI(sb);
   }
-  renderStartupScreenButtons(s.screens || []);
+  renderStartupModeButtons(s.screens || []);
 
-  // Settings: Weather & Location
   const wc = s.weather_config || {};
   if(!cityDirty){
     document.getElementById('cityInput').value = wc.city || 'Bengaluru';
@@ -538,7 +791,6 @@ function render(s){
       ? `Resolved: ${wc.city} (${Number(wc.lat).toFixed(2)}, ${Number(wc.lon).toFixed(2)})`
       : 'Default: Bengaluru';
 
-  // Settings: System & Health
   const sys = s.system || {};
   const rows = [
     ['Hostname', s.hostname],
@@ -555,12 +807,7 @@ function render(s){
   ).join('');
 }
 
-function renderStartupScreenButtons(screens){
-  document.getElementById('startupScreenBtns').innerHTML = screens.map(sc =>
-    `<button class="btn${selectedStartupScreen===sc.id ? ' active' : ''}" onclick="pickStartupScreen('${sc.id}')">${sc.label}</button>`
-  ).join('');
-}
-
+// --- ACTIONS ---
 async function refreshState(){
   try{ render(await api('/api/state')); }
   catch(e){
@@ -603,6 +850,16 @@ slider.addEventListener('pointerup', () => dragging = false);
 slider.addEventListener('pointercancel', () => dragging = false);
 slider.addEventListener('input', e => setBrightness(e.target.value));
 
+async function selectMode(target){
+  try{
+    if(target === 'auto'){
+      render(await api('/api/screen', {mode: 'auto'}));
+    } else {
+      render(await api('/api/screen', {screen: target, mode: 'manual'}));
+    }
+  }catch(e){ showToast('Switch failed'); }
+}
+
 async function sendAction(action){
   try{ render(await api('/api/action', {action})); }
   catch(e){ showToast('Action failed'); }
@@ -620,31 +877,114 @@ async function selectWeatherStat(index){
 
 async function refreshWeather(){
   const btn = document.getElementById('wxRefBtn');
-  btn.disabled = true;
-  btn.textContent = 'Updating…';
+  btn.disabled = true; btn.textContent = 'Updating…';
   try{
     render(await api('/api/action', {action: 'refresh'}));
     showToast('Weather & clock refreshed!');
   }catch(e){ showToast('Weather refresh failed'); }
-  finally{
-    btn.disabled = false;
-    btn.textContent = '↻ Refresh';
-  }
+  finally{ btn.disabled = false; btn.textContent = '↻ Refresh'; }
 }
 
 async function syncNow(){
   const btn = document.getElementById('syncBtn');
-  btn.disabled = true;
-  btn.textContent = 'Refreshing…';
+  btn.disabled = true; btn.textContent = 'Refreshing…';
   try{
     const s = await api('/api/sync', {});
     render(s);
     showToast(s.sync_triggered_ok ? 'Sheet synced & quote updated!' : 'Sync failed — kept previous');
   }catch(e){ showToast('Sync request failed'); }
-  finally{
-    btn.disabled = false;
-    btn.textContent = '↻ Refresh';
-  }
+  finally{ btn.disabled = false; btn.textContent = '↻ Refresh'; }
+}
+
+// --- SCHEDULE HANDLERS ---
+async function toggleMasterSchedule(){
+  if(!state) return;
+  const cur = state.schedules?.enabled !== false;
+  try{
+    render(await api('/api/schedules', {action: 'master', enabled: !cur}));
+    showToast(!cur ? 'Schedules enabled' : 'Schedules paused');
+  }catch(e){ showToast(e.message || 'Update failed'); }
+}
+
+async function toggleRoutine(id){
+  try{ render(await api('/api/schedules', {action: 'toggle', id})); }
+  catch(e){ showToast(e.message || 'Toggle failed'); }
+}
+
+async function deleteRoutine(id){
+  try{
+    render(await api('/api/schedules', {action: 'delete', id}));
+    showToast('Routine removed');
+  }catch(e){ showToast(e.message || 'Delete failed'); }
+}
+
+async function loadStarterRoutines(){
+  try{
+    render(await api('/api/schedules', {action: 'presets'}));
+    showToast('Starter routines added!');
+  }catch(e){ showToast(e.message || 'Failed to add presets'); }
+}
+
+function toggleAddForm(show){
+  document.getElementById('addForm').classList.toggle('hidden', !show);
+  document.getElementById('addRuleBtn').classList.toggle('hidden', show);
+}
+
+function setFormAction(act){
+  formAction = act;
+  document.getElementById('actOn').classList.toggle('active', act === 'on');
+  document.getElementById('actOff').classList.toggle('active', act === 'off');
+  document.getElementById('onFields').classList.toggle('hidden', act === 'off');
+}
+
+async function saveNewRoutine(){
+  const btn = document.getElementById('saveRuleBtn');
+  const t = document.getElementById('fTime').value;
+  if(!t){ showToast('Pick a time'); return; }
+  const rule = {
+    t,
+    d: document.getElementById('fDays').value,
+    p: formAction,
+    s: formAction === 'off' ? '' : document.getElementById('fScreen').value,
+    b: formAction === 'off' ? null : parseInt(document.getElementById('fBright').value, 10),
+    en: true,
+  };
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    render(await api('/api/schedules', {action: 'add', rule}));
+    toggleAddForm(false);
+    showToast('Routine saved!');
+  }catch(e){ showToast(e.message || 'Failed to save routine'); }
+  finally{ btn.disabled = false; btn.textContent = 'Save Routine'; }
+}
+
+// --- SETTINGS HANDLERS ---
+function togglePlaylistApp(id){
+  playlistDirty = true;
+  if(!draftPlaylist[id]) draftPlaylist[id] = { on: true, dwell: 30 };
+  draftPlaylist[id].on = !draftPlaylist[id].on;
+  if(state) renderPlaylistEditor(state);
+}
+
+function slidePlaylistDwell(id, idx){
+  playlistDirty = true;
+  const sec = DWELL_STOPS[Math.max(0, Math.min(DWELL_STOPS.length - 1, parseInt(idx, 10)))];
+  if(!draftPlaylist[id]) draftPlaylist[id] = { on: true, dwell: sec };
+  draftPlaylist[id].dwell = sec;
+  const lbl = document.getElementById('dwVal_' + id);
+  if(lbl) lbl.textContent = fmtDur(sec);
+}
+
+async function savePlaylist(){
+  const btn = document.getElementById('savePlBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const s = await api('/api/settings', {playlist: draftPlaylist});
+    playlistDirty = false;
+    render(s);
+    showToast('Playlist saved!');
+  }catch(e){ showToast(e.message || 'Failed to save playlist'); }
+  finally{ btn.disabled = false; btn.textContent = 'Save Playlist'; }
 }
 
 function updateStartupPresetUI(v){
@@ -661,10 +1001,10 @@ function pickStartupBright(val){
   updateStartupPresetUI(v);
 }
 
-function pickStartupScreen(id){
+function pickStartupChoice(id){
   displayDirty = true;
-  selectedStartupScreen = id;
-  if(state) renderStartupScreenButtons(state.screens || []);
+  selectedStartupChoice = id;
+  if(state) renderStartupModeButtons(state.screens || []);
 }
 
 document.getElementById('startupSlider').addEventListener('input', e => pickStartupBright(e.target.value));
@@ -673,39 +1013,35 @@ document.getElementById('cityInput').addEventListener('input', () => cityDirty =
 async function saveDisplaySettings(){
   const btn = document.getElementById('saveDisplayBtn');
   const v = parseInt(document.getElementById('startupSlider').value, 10);
-  btn.disabled = true;
-  btn.textContent = 'Saving…';
+  const body = { startup_brightness: v };
+  if(selectedStartupChoice === 'auto'){
+    body.startup_mode = 'auto';
+  } else {
+    body.startup_mode = 'manual';
+    body.startup_screen = selectedStartupChoice;
+  }
+  btn.disabled = true; btn.textContent = 'Saving…';
   try{
-    const s = await api('/api/settings', {
-      startup_brightness: v,
-      startup_screen: selectedStartupScreen,
-    });
+    const s = await api('/api/settings', body);
     displayDirty = false;
     render(s);
     showToast('Display defaults saved!');
   }catch(e){ showToast(e.message || 'Failed to save'); }
-  finally{
-    btn.disabled = false;
-    btn.textContent = 'Save Display Defaults';
-  }
+  finally{ btn.disabled = false; btn.textContent = 'Save Display Defaults'; }
 }
 
 async function saveCitySettings(){
   const btn = document.getElementById('saveCityBtn');
   const city = document.getElementById('cityInput').value.trim();
   if(!city){ showToast('Enter a city name'); return; }
-  btn.disabled = true;
-  btn.textContent = 'Looking up city…';
+  btn.disabled = true; btn.textContent = 'Looking up city…';
   try{
     const s = await api('/api/settings', {city});
     cityDirty = false;
     render(s);
     showToast('Saved: ' + (s.weather_config?.city || city));
   }catch(e){ showToast(e.message || 'City lookup failed'); }
-  finally{
-    btn.disabled = false;
-    btn.textContent = 'Save City & Update Weather';
-  }
+  finally{ btn.disabled = false; btn.textContent = 'Save City & Update Weather'; }
 }
 
 async function rebootDevice(){

@@ -34,6 +34,7 @@ SYNC_PATHS = [
     "display_mgr.py",
     "net_services.py",
     "weather_service.py",
+    "scheduler.py",
     "screens",
     "web_server.py",
     "code.py",  # Always uploaded last to trigger clean final reload

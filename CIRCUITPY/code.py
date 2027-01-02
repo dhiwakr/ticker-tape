@@ -1,10 +1,11 @@
-"""MatrixPortal S3 Live Ticker Tape — Modular Phase 1 Entry Point.
+"""MatrixPortal S3 Live Ticker Tape — Modular Phase 3 Entry Point.
 
 Features:
-  - Non-blocking main loop polling local Web Portal (http://tickertape.local)
-  - Modular screens/ registry (MarketQuoteScreen extracted & ready for more screens)
-  - Software RGB dimming (bit_depth=5) + instant ON/OFF
-  - Power-cut-safe dual-slot CRC NVM persistence (RAM-only quotes/watchlist)
+  - Non-blocking main loop polling local Web Portal (http://circuitpython.local:8080)
+  - Modular screens/ registry (MarketQuoteScreen + WeatherClockScreen + Auto Rotate)
+  - Daily Routines scheduler with smart manual override & power-cut boot catch-up
+  - Software RGB dimming (bit_depth=5) + instant ON/OFF (RAM-only runtime controls)
+  - Flash-safe CRC32-checked NVM persistence for infrequent Settings & Routines
   - Power-cut-resilient Wi-Fi connect & runtime auto-reconnect
 """
 
@@ -21,6 +22,7 @@ from display_mgr import (
     DisplayManager,
 )
 from net_services import NetServices
+from scheduler import ScheduleEngine
 from screens import ScreenManager
 from screens.market_quote import MarketQuoteScreen
 from screens.weather_clock import WeatherClockScreen
@@ -48,22 +50,24 @@ net.connect_wifi(
 display_mgr.show_splash("CONNECTED!", "", COLOR_UP)
 time.sleep(1.0)
 
-# --- 3. WEATHER & NTP CLOCK SERVICE (RAM-ONLY) ---
+# --- 3. WEATHER, NTP CLOCK & SCHEDULE ENGINE (RAM-ONLY) ---
 weather_svc = WeatherService(net, store)
 weather_svc.sync_time(force=True)
+scheduler = ScheduleEngine()
 
-# --- 4. MODULAR SCREENS REGISTRY ---
+# --- 4. MODULAR SCREENS REGISTRY & AUTO PLAYLIST ---
 # Add new screens here — Web App discovers them automatically.
 screen_mgr = ScreenManager(display_mgr)
-screen_mgr.register(MarketQuoteScreen(display_mgr))
-screen_mgr.register(WeatherClockScreen(display_mgr))
-screen_mgr.set_mode("manual", store.get("auto_dwell_seconds", 20))
+screen_mgr.register(MarketQuoteScreen(display_mgr), default_dwell=60)
+screen_mgr.register(WeatherClockScreen(display_mgr), default_dwell=20)
+screen_mgr.set_playlist(store.get("playlist"))
 
 ctx = {
     "store": store,
     "display": display_mgr,
     "net": net,
     "weather": weather_svc,
+    "scheduler": scheduler,
     "screens": screen_mgr,
 }
 
@@ -81,15 +85,20 @@ if net.watchlist_url:
         display_mgr.show_splash("SYNC FAIL", "FALLBACK", COLOR_AMBER)
         time.sleep(1.5)
 
-# --- 7. ENTER ACTIVE SCREEN & APPLY SAVED POWER STATE ---
+# --- 7. ENTER STARTUP MODE/SCREEN & APPLY BOOT SCHEDULE CATCH-UP ---
 now = time.monotonic()
-initial_screen = store.get("startup_screen", "market")
-screen_mgr.switch_to(initial_screen, ctx, now)
+startup_mode = store.get("startup_mode", "manual")
+startup_screen = store.get("startup_screen", "market")
+screen_mgr.switch_to(startup_screen, ctx, now)
+screen_mgr.set_mode(startup_mode, ctx, now)
 display_mgr.set_power(store.get("power", True))
+
+# Replay most recent active routine on boot (e.g., stay OFF if power returns at 1 AM)
+scheduler.apply_boot_catchup(ctx, now)
 
 last_gc = now
 
-# --- 7. NON-BLOCKING MAIN LOOP ---
+# --- 8. NON-BLOCKING MAIN LOOP ---
 while True:
     now = time.monotonic()
 
@@ -101,15 +110,19 @@ while True:
         print("Rebooting on Web App request...")
         microcontroller.reset()
 
-    # Commit debounced user config edits to dual-slot NVM (no background writes)
+    # Commit any pending debounced settings edits safely
     store.tick_save(now)
 
     # Recover automatically if home router rebooted after a power cut
     if net.ensure_wifi(now):
-        # Periodic silent Google Sheet watchlist refresh (no splash screen)
+        # Periodic silent Google Sheet watchlist refresh & NTP clock re-sync
         net.sync_watchlist(force=False)
+        weather_svc.sync_time(force=False)
 
-    # Tick active screen (no-op when display power is OFF)
+    # Evaluate Daily Routines once per local minute (RAM-only, zero flash writes)
+    scheduler.tick(now, ctx)
+
+    # Tick active screen / Auto Rotate playlist (no-op when display power is OFF)
     screen_mgr.tick(now, ctx)
 
     if (now - last_gc) >= GC_INTERVAL_SECONDS:
