@@ -102,8 +102,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 .m-meta{text-align:center;font-size:.72rem;color:var(--muted);margin-top:4px}
 
 .wx-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.wx-ico{font-size:2.1rem;line-height:1}
-.wx-time{font-size:2.2rem;font-weight:800;color:#fff;letter-spacing:.04em}
+.wx-ico{font-size:2.3rem;line-height:1}
+.wx-r{text-align:right}
+.wx-date{font-size:.76rem;font-weight:700;letter-spacing:.1em;margin-bottom:2px}
+.wx-wday{color:#ffd000;margin-right:6px}
+.wx-dm{color:#00ffaa}
+.wx-time{font-size:2.2rem;font-weight:800;color:#fff;letter-spacing:.04em;line-height:1}
 .wx-bot{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;font-size:1.25rem;font-weight:700}
 .wx-temp{color:var(--amber)}
 
@@ -232,7 +236,10 @@ input.txt:focus{border-color:var(--accent)}
       <div id="wxMatrixBox" class="matrix-box">
         <div class="wx-top">
           <span id="wxIco" class="wx-ico">☁️</span>
-          <span id="wxTime" class="wx-time">--:--</span>
+          <div class="wx-r">
+            <div class="wx-date"><span id="wxWday" class="wx-wday">---</span><span id="wxDm" class="wx-dm">-- ---</span></div>
+            <div id="wxTime" class="wx-time">--:--</div>
+          </div>
         </div>
         <div class="wx-bot">
           <span id="wxTemp" class="wx-temp">--°C</span>
@@ -475,6 +482,8 @@ function render(s){
     wxBadge.textContent = ns.pinned ? ('PINNED • ' + (ns.stat_name || '')) : (ns.city || 'Bengaluru');
 
     document.getElementById('wxIco').textContent = WX_EMOJI[ns.icon] || '☁️';
+    document.getElementById('wxWday').textContent = ns.weekday || '---';
+    document.getElementById('wxDm').textContent = ns.date_str || '-- ---';
     document.getElementById('wxTime').textContent = ns.time_hm || '--:--';
     document.getElementById('wxTemp').textContent =
       ns.temp != null ? (Math.round(ns.temp) + '°C') : '--°C';

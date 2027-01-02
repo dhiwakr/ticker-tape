@@ -143,6 +143,20 @@ class WeatherService:
         lt = time.localtime()
         return f"{lt.tm_hour:02d}:{lt.tm_min:02d}"
 
+    def get_date_parts(self) -> tuple:
+        """Return (weekday_3, 'DD MMM') e.g. ('SAT', '02 JAN'), or ('', '') if unsynced."""
+        if not self.time_synced:
+            return ("", "")
+        wdays = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+        months = (
+            "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+            "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+        )
+        lt = time.localtime()
+        wday = wdays[lt.tm_wday] if 0 <= lt.tm_wday < 7 else ""
+        mon = months[lt.tm_mon - 1] if 1 <= lt.tm_mon <= 12 else ""
+        return (wday, f"{lt.tm_mday:02d} {mon}")
+
     def geocode_city(self, query: str) -> dict:
         """Resolve a city name to canonical name + latitude/longitude via Open-Meteo."""
         q = (query or "").strip()
